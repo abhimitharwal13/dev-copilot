@@ -10,6 +10,7 @@ export const IN_APP_SHORTCUTS: [string, string][] = [
   ['Escape', 'Stop the answer, close a dialog, or hide the overlay'],
   ['Tab', 'Move between the prompt box and the answer (number keys work in the answer)'],
   ['1', '…9, 0: jump to that numbered section of the answer (0 is section 10, or the question when there are fewer); not while typing in the prompt, so press Tab first'],
+  ['Alt', 'Hold while click-through is on to use the mouse anywhere on the overlay: scroll, select text, drag the top bar to move it'],
   ['CommandOrControl+L', 'Focus the prompt box (from another app: the custom prompt shortcut above)'],
   ['CommandOrControl+R', 'Refine: back to the prompt box to type a follow-up, then Enter. Typing any letter in the answer does the same'],
   ['CommandOrControl+Left', '…Right / Up / Down: move the overlay (outside the prompt box; from any app use the move shortcut above)'],

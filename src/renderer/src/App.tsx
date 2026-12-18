@@ -23,8 +23,11 @@ const TYPE_ORDER: ProblemType[] = ['dsa', 'lld', 'hld', 'db']
 const SHORT_LABEL: Record<ProblemType, string> = { dsa: 'DSA', lld: 'LLD', hld: 'System Design', db: 'Database' }
 const MOD = IS_MAC ? '⌘' : 'Ctrl'
 const OPACITY_STEP = 0.08
-/** With click-through on, the mouse reaches the overlay only over these; elsewhere it works the app behind. */
-const MOUSE_TARGETS = 'button, a, textarea, input, select, .composer, .sections, .topbar, .dialog__backdrop'
+/**
+ * With click-through on, the mouse reaches the overlay only over these (the actual controls, not the
+ * bars around them); everywhere else it works the app behind. Holding ⌥/Alt makes the whole overlay take it.
+ */
+const MOUSE_TARGETS = 'button, a, textarea, input, select, .dialog__backdrop'
 
 /** The digit that jumps to section `i` (0-based): 1…9, then 0 for the tenth. */
 function sectionKey(i: number): string {
@@ -71,19 +74,53 @@ export function App() {
   // Tell main when the pointer is over a control, so click-through lets clicks reach it.
   useEffect(() => {
     let over = false
+    let lastSent = 0
+    let last = { x: -1, y: -1, alt: false }
+    const overAt = (x: number, y: number, alt: boolean): boolean =>
+      alt || document.elementFromPoint(x, y)?.closest(MOUSE_TARGETS) != null
+    // Sent on every change and, while moving, at least every 100 ms, so main never keeps a stale value.
     const report = (next: boolean): void => {
-      if (next === over) return
+      const now = Date.now()
+      if (next === over && now - lastSent < 100) return
       over = next
+      lastSent = now
       api.ui.pointerOverControls(next)
     }
-    const onMove = (e: MouseEvent): void =>
-      report(e.target instanceof Element && e.target.closest(MOUSE_TARGETS) !== null)
-    const onLeave = (): void => report(false)
+    const onMove = (e: MouseEvent): void => {
+      last = { x: e.clientX, y: e.clientY, alt: e.altKey }
+      report(overAt(e.clientX, e.clientY, e.altKey))
+    }
+    // Leaving the window: a mouseout with nowhere to go (the html box can be shorter than the window,
+    // so its mouseleave fires too early).
+    const onOut = (e: MouseEvent): void => {
+      if (!e.relatedTarget) onLeave()
+    }
+    const onLeave = (): void => {
+      last = { x: -1, y: -1, alt: false }
+      report(false)
+    }
+    // Holding or releasing ⌥/Alt without moving the mouse still switches the whole overlay on or off.
+    const onAlt = (e: KeyboardEvent): void => {
+      if (e.key !== 'Alt' || last.x < 0) return
+      last.alt = e.type === 'keydown'
+      report(overAt(last.x, last.y, last.alt))
+    }
+    // The page can change under a still pointer (a dialog closes, a button goes away): look again.
+    const recheck = setInterval(() => {
+      if (over && last.x >= 0) report(overAt(last.x, last.y, last.alt))
+    }, 250)
     document.addEventListener('mousemove', onMove)
-    document.documentElement.addEventListener('mouseleave', onLeave)
+    document.addEventListener('mouseout', onOut)
+    window.addEventListener('keydown', onAlt)
+    window.addEventListener('keyup', onAlt)
+    window.addEventListener('blur', onLeave)
     return () => {
+      clearInterval(recheck)
       document.removeEventListener('mousemove', onMove)
-      document.documentElement.removeEventListener('mouseleave', onLeave)
+      document.removeEventListener('mouseout', onOut)
+      window.removeEventListener('keydown', onAlt)
+      window.removeEventListener('keyup', onAlt)
+      window.removeEventListener('blur', onLeave)
     }
   }, [])
 
@@ -363,6 +400,20 @@ export function App() {
             {settings.preferredLanguage}
             {settings.interviewStepMode ? ' · step mode' : ''}
           </span>
+          <button
+            type="button"
+            tabIndex={-1}
+            className={`mouse-mode${settings.overlay.clickThrough ? '' : ' mouse-mode--on'}`}
+            title={
+              settings.overlay.clickThrough
+                ? 'Clicks go to the app behind, except on buttons and the prompt box. Hold ⌥/Alt to use the whole overlay.'
+                : 'The overlay takes every click'
+            }
+            onClick={() => void saveSettings({ overlay: { clickThrough: !settings.overlay.clickThrough } })}
+          >
+            {settings.overlay.clickThrough ? 'Mouse: through' : 'Mouse: overlay'}{' '}
+            <kbd>{prettyAccelerator(settings.shortcuts.toggleClickThrough)}</kbd>
+          </button>
           <span className="hint">
             <kbd>{MOD} + ,</kbd> settings · <kbd>{MOD} + /</kbd> keys · <kbd>Esc</kbd> hide
           </span>

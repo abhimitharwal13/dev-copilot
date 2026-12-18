@@ -45,6 +45,7 @@ export function createOverlayWindow(overlay: OverlaySettings): BrowserWindow {
   applyOverlaySettings(win, overlay)
   // macOS can drop the ignore-mouse flag and the window level when a hidden or minimized window
   // comes back (or another app goes full screen), so set both again.
+  win.on('hide', () => setPointerOverControls(win, false))
   for (const event of ['show', 'restore', 'focus'] as const) {
     win.on(event as 'show', () => {
       applyMouse(win)
@@ -85,11 +86,25 @@ function applyMouse(win: BrowserWindow): void {
   win.setIgnoreMouseEvents(clickThrough && !overControls, { forward: true })
 }
 
+let watchdog: ReturnType<typeof setInterval> | undefined
+
 /** The page reports whether the pointer is over one of its controls. */
 export function setPointerOverControls(win: BrowserWindow, over: boolean): void {
   if (over === overControls) return
   overControls = over
   applyMouse(win)
+  clearInterval(watchdog)
+  watchdog = undefined
+  if (!over) return
+  // The page can miss the pointer leaving (a fast exit, the window hiding). While the overlay is
+  // taking the mouse, check that the pointer is really still on it, so clicks never stay blocked.
+  watchdog = setInterval(() => {
+    if (win.isDestroyed()) return clearInterval(watchdog)
+    const p = screen.getCursorScreenPoint()
+    const b = win.getBounds()
+    const inside = p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height
+    if (!win.isVisible() || !inside) setPointerOverControls(win, false)
+  }, 150)
 }
 
 export function applyOverlaySettings(win: BrowserWindow, overlay: OverlaySettings): void {
