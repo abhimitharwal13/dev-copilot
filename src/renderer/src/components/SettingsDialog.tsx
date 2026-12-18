@@ -37,6 +37,7 @@ export function SettingsDialog({ settings, providers, onSave, onClose }: Props) 
   const [llmFallback, setLlmFallback] = useState(settings.llmDetectionFallback)
   const [opacity, setOpacity] = useState(settings.overlay.backgroundOpacity)
   const [alwaysOnTop, setAlwaysOnTop] = useState(settings.overlay.alwaysOnTop)
+  const [showNotices, setShowNotices] = useState(settings.overlay.showNotices)
   const [shortcuts, setShortcuts] = useState<ShortcutSettings>(settings.shortcuts)
   const [failed, setFailed] = useState<string[]>([])
   const [test, setTest] = useState<ConnectionTestResult | 'running' | null>(null)
@@ -60,7 +61,7 @@ export function SettingsDialog({ settings, providers, onSave, onClose }: Props) 
     preferredLanguage: language,
     problemTypeMode: mode,
     llmDetectionFallback: llmFallback,
-    overlay: { backgroundOpacity: opacity, alwaysOnTop },
+    overlay: { backgroundOpacity: opacity, alwaysOnTop, showNotices },
     shortcuts,
     providers: {
       [activeProvider]: { model, baseUrl, ...(apiKey ? { apiKey } : {}) }
@@ -209,6 +210,10 @@ export function SettingsDialog({ settings, providers, onSave, onClose }: Props) 
           <label className="checkbox">
             <input type="checkbox" checked={alwaysOnTop} onChange={(e) => setAlwaysOnTop(e.target.checked)} />
             Keep the overlay above other windows
+          </label>
+          <label className="checkbox">
+            <input type="checkbox" checked={showNotices} onChange={(e) => setShowNotices(e.target.checked)} />
+            Show status pop-ups ("Screenshot added", "Cleared", "Copied"); errors always show
           </label>
         </fieldset>
 

@@ -77,6 +77,8 @@ export interface OverlaySettings {
   zoom: number
   /** Mouse clicks, scrolls and hovers go to the app behind; the overlay is driven by keyboard only. */
   clickThrough: boolean
+  /** Short status pop-ups ("Screenshot added", "Cleared", "Copied"). Errors always show. */
+  showNotices: boolean
 }
 
 /**

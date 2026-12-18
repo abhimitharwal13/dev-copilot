@@ -110,6 +110,8 @@ export function App() {
   }, [state.turns.length])
 
   const flash = (message: string, tone: 'info' | 'error' = 'info', ms = 1600): void => {
+    // Status pop-ups are off unless turned on in Settings; errors always show.
+    if (tone === 'info' && !settings?.overlay.showNotices) return
     const next = { message, tone }
     setToast(next)
     setTimeout(() => setToast((t) => (t === next ? null : t)), ms)
