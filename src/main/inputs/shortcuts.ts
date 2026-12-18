@@ -114,6 +114,9 @@ export function registerShortcuts(settings: ShortcutSettings, deps: ShortcutDeps
     withWindow((win) => {
       // Global, so pressing it again from the app underneath brings the overlay back.
       if (win.isMinimized() || !win.isVisible()) showAndFocus(win)
+      // On macOS a minimized window comes back on the desktop Space it was minimized from, which
+      // pulls you out of a full-screen Chrome. Hiding keeps it on every Space, so it reappears in place.
+      else if (process.platform === 'darwin') win.hide()
       else win.minimize()
     })
   )
