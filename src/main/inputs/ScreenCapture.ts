@@ -138,7 +138,7 @@ export class ElectronScreenCapture implements ScreenCaptureService {
       }
     })
     win.setAlwaysOnTop(true, 'screen-saver')
-    if (process.platform === 'darwin') win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+    if (process.platform === 'darwin') win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true })
     win.setBounds(display.bounds)
 
     return new Promise((resolve) => {

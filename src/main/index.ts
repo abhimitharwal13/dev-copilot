@@ -34,6 +34,9 @@ app.on('second-instance', () => {
 })
 
 void app.whenReady().then(() => {
+  // macOS: a dock-less accessory app, like Spotlight. Bringing it forward then never switches Spaces,
+  // so the overlay opens over whatever you are in (a full-screen Chrome) instead of jumping elsewhere.
+  if (process.platform === 'darwin') app.setActivationPolicy('accessory')
   // Only the app and Edit menus (copy, paste, quit). Electron's default View menu
   // zooms the page on ⌘ + / -, which fights the app's own text size setting.
   Menu.setApplicationMenu(

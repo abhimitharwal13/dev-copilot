@@ -97,11 +97,9 @@ export function applyOverlaySettings(win: BrowserWindow, overlay: OverlaySetting
   applyMouse(win)
   // macOS gives each full-screen app (a full-screen Chrome, say) its own Space; without this the overlay
   // stays behind on the desktop Space and never shows over it.
-  // Only when it changes: each call briefly turns the app into a background (UI element) process,
-  // which on every opacity or zoom change knocked the overlay out of keyboard focus.
   if (process.platform === 'darwin' && onAllWorkspaces !== overlay.alwaysOnTop) {
     onAllWorkspaces = overlay.alwaysOnTop
-    win.setVisibleOnAllWorkspaces(overlay.alwaysOnTop, { visibleOnFullScreen: overlay.alwaysOnTop })
+    joinAllSpaces(win, overlay.alwaysOnTop)
   }
   // After the Spaces call, which can drop the window back to the normal level.
   // 'screen-saver' keeps the overlay above other windows, including a full-screen browser.
@@ -109,9 +107,20 @@ export function applyOverlaySettings(win: BrowserWindow, overlay: OverlaySetting
   win.setAlwaysOnTop(overlay.alwaysOnTop, 'screen-saver')
 }
 
-/** Brings the overlay forward and gives it keyboard focus. */
+/**
+ * macOS: show the window on every Space, full-screen ones included. The app runs as a dock-less
+ * accessory (see index.ts), so the process-type switch Electron would otherwise do is skipped:
+ * that switch made the app a regular one again, and activating a regular app makes macOS jump
+ * to the Space it last used (e.g. away from Chrome to the Space with Zoom).
+ */
+export function joinAllSpaces(win: BrowserWindow, on = true): void {
+  win.setVisibleOnAllWorkspaces(on, { visibleOnFullScreen: on, skipTransformProcessType: true })
+}
+
+/** Brings the overlay forward, on the Space you are in, and gives it keyboard focus. */
 export function showAndFocus(win: BrowserWindow): void {
   if (win.isMinimized()) win.restore()
+  if (process.platform === 'darwin' && alwaysOnTop) joinAllSpaces(win)
   win.show()
   // macOS only lets a background app take the keyboard when it asks to steal focus; without
   // this the overlay shows but keys (Esc, typing) still go to the app underneath.
