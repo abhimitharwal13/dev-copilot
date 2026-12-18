@@ -13,6 +13,18 @@ import { applyOverlaySettings, createOverlayWindow, showAndFocus } from './windo
 
 let mainWindow: BrowserWindow | null = null
 
+/** `CommandOrControl+Shift+M` → `⌘⇧M` (Ctrl+Shift+M elsewhere). */
+function prettyKeys(accelerator: string): string {
+  if (process.platform !== 'darwin') return accelerator.replace('CommandOrControl', 'Ctrl')
+  return accelerator
+    .replace('CommandOrControl', '⌘')
+    .replace('Control', '⌃')
+    .replace('Alt', '⌥')
+    .replace('Shift', '⇧')
+    .split('+')
+    .join('')
+}
+
 /** Uses the OS keychain when available; otherwise keys stay base64 on disk with a warning. */
 const secretCodec: SecretCodec = {
   encrypt: (plain) =>
@@ -92,12 +104,27 @@ void app.whenReady().then(() => {
     if (next === boundShortcuts) return
     boundShortcuts = next
     failedShortcuts = registerShortcuts(settings.get().shortcuts, shortcutDeps)
-    if (failedShortcuts.length) console.warn(`Could not register shortcuts: ${failedShortcuts.join(', ')}`)
+    if (failedShortcuts.length) {
+      console.warn(`Could not register shortcuts: ${failedShortcuts.join(', ')}`)
+      // Another app (Zoom, for one, uses ⌘⇧M) already owns these keys, so they silently do nothing: say so.
+      const say = (): void =>
+        void mainWindow?.webContents.send(IPC.uiCommand, {
+          type: 'notice',
+          tone: 'error',
+          message: `Another app already uses ${failedShortcuts.map(prettyKeys).join(', ')}, so ${
+            failedShortcuts.length === 1 ? 'it does' : 'they do'
+          } nothing here. Pick different keys in Settings (${process.platform === 'darwin' ? '⌘' : 'Ctrl'} + ,).`
+        } satisfies UiCommand)
+      if (mainWindow?.webContents.isLoading()) mainWindow.webContents.once('did-finish-load', () => setTimeout(say, 1500))
+      else say()
+    }
   }
   bindShortcuts()
   settings.onChange((s) => {
     bindShortcuts()
     if (mainWindow) applyOverlaySettings(mainWindow, s.overlay)
+    // Keep the page in step (its mouse-mode chip), also for changes made by global shortcuts.
+    mainWindow?.webContents.send(IPC.settingsChanged, settings.getPublic())
   })
 
   app.on('activate', () => {

@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { type DevCopilotApi, IPC } from '../shared/ipc'
-import type { ContextItem, SolveEvent, UiCommand } from '../shared/types'
+import type { ContextItem, PublicSettings, SolveEvent, UiCommand } from '../shared/types'
 
 function subscribe<T>(channel: string, listener: (payload: T) => void): () => void {
   const wrapped = (_event: IpcRendererEvent, payload: T): void => listener(payload)
@@ -11,7 +11,8 @@ function subscribe<T>(channel: string, listener: (payload: T) => void): () => vo
 const api: DevCopilotApi = {
   settings: {
     get: () => ipcRenderer.invoke(IPC.settingsGet),
-    update: (patch) => ipcRenderer.invoke(IPC.settingsUpdate, patch)
+    update: (patch) => ipcRenderer.invoke(IPC.settingsUpdate, patch),
+    onChanged: (listener) => subscribe<PublicSettings>(IPC.settingsChanged, listener)
   },
   providers: {
     list: () => ipcRenderer.invoke(IPC.providersList),

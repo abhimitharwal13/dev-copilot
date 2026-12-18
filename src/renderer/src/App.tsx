@@ -68,7 +68,12 @@ export function App() {
     void api.settings.get().then(setSettings)
     void api.providers.list().then(setProviders)
     void api.context.list().then(setContext)
-    return api.context.onChanged(setContext)
+    const offSettings = api.settings.onChanged(setSettings)
+    const offContext = api.context.onChanged(setContext)
+    return () => {
+      offSettings()
+      offContext()
+    }
   }, [])
 
   // Tell main when the pointer is over a control, so click-through lets clicks reach it.

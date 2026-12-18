@@ -15,6 +15,7 @@ import type { Rect } from './region'
 export const IPC = {
   settingsGet: 'settings:get',
   settingsUpdate: 'settings:update',
+  settingsChanged: 'settings:changed',
   providersList: 'providers:list',
   providersTest: 'providers:test',
   contextList: 'context:list',
@@ -42,6 +43,8 @@ export interface DevCopilotApi {
   settings: {
     get(): Promise<PublicSettings>
     update(patch: SettingsPatch): Promise<PublicSettings>
+    /** Changes made outside the page, e.g. click-through toggled by its global shortcut. */
+    onChanged(listener: (settings: PublicSettings) => void): () => void
   }
   providers: {
     list(): Promise<ProviderInfo[]>
