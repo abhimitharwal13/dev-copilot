@@ -122,7 +122,7 @@ export const SHORTCUT_LABELS: Record<keyof ShortcutSettings, string> = {
   toggleWindow: 'Show / hide overlay',
   minimizeWindow: 'Minimize / restore overlay',
   newProblem: 'New problem (clear answer and context)',
-  toggleClickThrough: 'Mouse goes through the overlay (on / off)',
+  toggleClickThrough: 'Clicks go through the overlay / use the overlay (switching to it focuses the prompt box)',
   scrollUp: 'Scroll answer up',
   scrollDown: 'Scroll answer down',
   moveWindowModifier: 'Move overlay (+ arrow keys)'

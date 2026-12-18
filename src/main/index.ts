@@ -89,11 +89,11 @@ void app.whenReady().then(() => {
     toggleClickThrough: () => {
       const on = !settings.get().overlay.clickThrough
       settings.update({ overlay: { clickThrough: on } })
-      mainWindow?.webContents.send(IPC.uiCommand, {
-        type: 'notice',
-        tone: 'info',
-        message: on ? 'Mouse goes through the overlay' : 'Mouse works on the overlay'
-      } satisfies UiCommand)
+      // Switching to the overlay means "let me write": bring it forward with the prompt box focused.
+      if (!on && mainWindow) {
+        showAndFocus(mainWindow)
+        mainWindow.webContents.send(IPC.uiCommand, { type: 'focusPrompt' } satisfies UiCommand)
+      }
     }
   }
   // Rebinding from inside a global shortcut's own handler (e.g. click-through toggling a setting)

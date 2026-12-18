@@ -23,11 +23,6 @@ const TYPE_ORDER: ProblemType[] = ['dsa', 'lld', 'hld', 'db']
 const SHORT_LABEL: Record<ProblemType, string> = { dsa: 'DSA', lld: 'LLD', hld: 'System Design', db: 'Database' }
 const MOD = IS_MAC ? '⌘' : 'Ctrl'
 const OPACITY_STEP = 0.08
-/**
- * With click-through on, the mouse reaches the overlay only over these (the actual controls, not the
- * bars around them); everywhere else it works the app behind. Holding ⌥/Alt makes the whole overlay take it.
- */
-const MOUSE_TARGETS = 'button, a, textarea, input, select, .dialog__backdrop'
 
 /** The digit that jumps to section `i` (0-based): 1…9, then 0 for the tenth. */
 function sectionKey(i: number): string {
@@ -76,13 +71,13 @@ export function App() {
     }
   }, [])
 
-  // Tell main when the pointer is over a control, so click-through lets clicks reach it.
+  // Tell main while ⌥/Alt is held over the overlay, so click-through lets the mouse use it.
   useEffect(() => {
     let over = false
     let lastSent = 0
     let last = { x: -1, y: -1, alt: false }
-    const overAt = (x: number, y: number, alt: boolean): boolean =>
-      alt || document.elementFromPoint(x, y)?.closest(MOUSE_TARGETS) != null
+    // With click-through on, every click goes to the app behind; only holding ⌥/Alt lets the overlay take the mouse.
+    const overAt = (_x: number, _y: number, alt: boolean): boolean => alt
     // Sent on every change and, while moving, at least every 100 ms, so main never keeps a stale value.
     const report = (next: boolean): void => {
       const now = Date.now()
@@ -411,7 +406,7 @@ export function App() {
             className={`mouse-mode${settings.overlay.clickThrough ? '' : ' mouse-mode--on'}`}
             title={
               settings.overlay.clickThrough
-                ? 'Clicks go to the app behind, except on buttons and the prompt box. Hold ⌥/Alt to use the whole overlay.'
+                ? 'Every click goes to the app behind. Hold ⌥/Alt to use the overlay with the mouse.'
                 : 'The overlay takes every click'
             }
             onClick={() => void saveSettings({ overlay: { clickThrough: !settings.overlay.clickThrough } })}

@@ -69,7 +69,7 @@ Everything works without the mouse. Global shortcuts work while another app is f
 | `Ctrl/⌘ + Shift + Enter` | Solve the captured context without typing |
 | `Ctrl/⌘ + Shift + Space` | Show or hide the overlay |
 | `Ctrl/⌘ + M` | Minimize the overlay; press again (from any app) to bring it back |
-| `Ctrl/⌘ + Shift + M` | Mouse click-through on / off. On by default: clicks, scrolling and hovering go to the app behind the overlay, so you can draw or browse under it. The overlay's own buttons, section chips and prompt box still take the mouse; hold `⌥/Alt` to use the mouse anywhere on the overlay (scroll, select text, drag the top bar). The top bar shows which mode is on |
+| `Ctrl/⌘ + Shift + M` | Mouse click-through on / off. On by default: every click, scroll and hover goes to the app behind the overlay, so you can draw or browse under it. Press it to use the overlay instead (it comes forward with the prompt box focused, ready for a custom instruction), and again to send clicks through. Hold `⌥/Alt` to use the mouse on the overlay without switching. The top bar shows which mode is on |
 | `Ctrl/⌘ + Shift + N` | New problem from any app: clears the answer and all captured context without taking focus from the app you're in |
 | `Ctrl/⌘ + Shift + Up / Down` | Scroll the answer without focusing the overlay |
 | `Ctrl/⌘ + Alt + Arrow keys` | Move the overlay (inside the overlay, `Ctrl/⌘ + Arrow keys` alone also works, except in the prompt box) |
