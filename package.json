@@ -49,6 +49,15 @@
       "out/**/*"
     ],
     "mac": {
+    "extraResources": [
+      {
+        "from": "build/mac-helper",
+        "to": ".",
+        "filter": [
+          "sck-capture"
+        ]
+      }
+    ],
       "target": [
         {
           "target": "dmg",

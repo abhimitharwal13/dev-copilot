@@ -104,7 +104,7 @@ Answers are split into numbered sections, listed in a bar pinned to the top of t
 
 ### Screen capture
 
-For pages where copying is blocked, `Ctrl/⌘ + Shift + S` screenshots the whole screen under the mouse pointer straight into the context buffer, with nothing to select. The overlay fades out for a split second so it isn't in the shot (only when it is on the screen being captured), and comes back without re-taking focus if it already had it.
+For pages where copying is blocked, `Ctrl/⌘ + Shift + S` screenshots the whole screen under the mouse pointer straight into the context buffer, with nothing to select. On macOS 14+ the overlay stays on screen: a small ScreenCaptureKit helper (`native/mac/sck-capture.swift`, built by `scripts/install-mac.sh` when Swift is installed) captures the screen without Dev Copilot's own windows. This only affects Dev Copilot's own screenshot, not how the overlay appears to screen sharing. Elsewhere, or without the helper, the overlay fades out for a split second so it isn't in the shot.
 
 To capture only part of the screen, `Ctrl/⌘ + Alt + S` freezes the screen and opens a region picker:
 

@@ -16,6 +16,18 @@ APP="/Applications/Dev Copilot.app"
 
 echo "==> Building"
 npm run build
+
+# Screenshot helper: captures the screen without the overlay, so the overlay doesn't blink.
+# Optional: without Swift (Xcode Command Line Tools) the app falls back to fading the overlay out.
+mkdir -p build/mac-helper
+rm -f build/mac-helper/sck-capture
+if xcrun --find swiftc >/dev/null 2>&1; then
+  echo "==> Building the screenshot helper"
+  xcrun swiftc -O -o build/mac-helper/sck-capture native/mac/sck-capture.swift \
+    || echo "Screenshot helper did not build; the overlay will fade out during screenshots instead."
+else
+  echo "No swiftc found; the overlay will fade out during screenshots instead."
+fi
 npx electron-builder --mac dir --"$ARCH" --publish never
 
 echo "==> Signing (ad hoc)"

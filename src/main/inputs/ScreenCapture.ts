@@ -1,9 +1,14 @@
+import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   app,
   BrowserWindow,
   desktopCapturer,
   ipcMain,
+  nativeImage,
   type NativeImage,
   screen,
   shell,
@@ -76,6 +81,9 @@ export class ElectronScreenCapture implements ScreenCaptureService {
       if (status === 'denied' || status === 'restricted') throw this.permissionError()
     }
     const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
+    // macOS: capture the screen minus this app's own windows, so the overlay can stay put (no blip).
+    const withoutOverlay = await grabDisplayWithoutOverlay(display)
+    if (withoutOverlay) return this.finish(mode, display, withoutOverlay)
     const overlay = this.getOverlay()
     // Only an overlay on the display being captured has to leave the screen; elsewhere it stays put.
     const overlayWasVisible =
@@ -88,21 +96,24 @@ export class ElectronScreenCapture implements ScreenCaptureService {
       await new Promise((r) => setTimeout(r, fade ? FADE_DELAY_MS : HIDE_DELAY_MS))
     }
     try {
-      const image = await grabDisplay(display)
-      // macOS hands back a wallpaper-only image instead of failing when access is missing.
-      if (image.isEmpty() || (process.platform === 'darwin' && systemPreferences.getMediaAccessStatus('screen') !== 'granted')) {
-        throw this.permissionError()
-      }
-      if (mode === 'full') return encode(image)
-      const rect = await this.pick(display, image)
-      if (!rect) return null
-      return encode(image.crop(toImagePixels(rect, display.bounds, image.getSize())))
+      return await this.finish(mode, display, await grabDisplay(display))
     } finally {
       if (overlayWasVisible && overlay && !overlay.isDestroyed()) {
         if (fade) overlay.setOpacity(1)
         else overlay.showInactive()
       }
     }
+  }
+
+  private async finish(mode: 'full' | 'region', display: Display, image: NativeImage): Promise<CapturedImage | null> {
+    // macOS hands back a wallpaper-only image instead of failing when access is missing.
+    if (image.isEmpty() || (process.platform === 'darwin' && systemPreferences.getMediaAccessStatus('screen') !== 'granted')) {
+      throw this.permissionError()
+    }
+    if (mode === 'full') return encode(image)
+    const rect = await this.pick(display, image)
+    if (!rect) return null
+    return encode(image.crop(toImagePixels(rect, display.bounds, image.getSize())))
   }
 
   private permissionError(): ScreenPermissionError {
@@ -159,6 +170,37 @@ export class ElectronScreenCapture implements ScreenCaptureService {
       if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(`${process.env.ELECTRON_RENDERER_URL}/capture.html`)
       else void win.loadFile(join(__dirname, '../renderer/capture.html'))
     })
+  }
+}
+
+/** Built by scripts/install-mac.sh from native/mac/sck-capture.swift and shipped in the app's Resources. */
+const MAC_HELPER = process.platform === 'darwin' && process.resourcesPath ? join(process.resourcesPath, 'sck-capture') : ''
+
+/**
+ * macOS 14+: a ScreenCaptureKit screenshot of the display that leaves out this app's windows.
+ * Resolves to null (fall back to fading the overlay) when the helper is missing or fails.
+ */
+async function grabDisplayWithoutOverlay(display: Display): Promise<NativeImage | null> {
+  if (!MAC_HELPER || !existsSync(MAC_HELPER)) return null
+  const out = join(tmpdir(), `dev-copilot-shot-${process.pid}-${Date.now()}.png`)
+  const args = [
+    String(display.id),
+    String(process.pid),
+    String(Math.round(display.bounds.width * display.scaleFactor)),
+    String(Math.round(display.bounds.height * display.scaleFactor)),
+    out
+  ]
+  try {
+    await new Promise<void>((resolve, reject) =>
+      execFile(MAC_HELPER, args, { timeout: 8000 }, (error) => (error ? reject(error) : resolve()))
+    )
+    const image = nativeImage.createFromPath(out)
+    return image.isEmpty() ? null : image
+  } catch (error) {
+    console.warn('Screenshot without the overlay failed; fading it out instead:', error)
+    return null
+  } finally {
+    await rm(out, { force: true })
   }
 }
 
