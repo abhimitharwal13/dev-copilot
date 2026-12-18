@@ -26,6 +26,9 @@ export function createOverlayWindow(overlay: OverlaySettings): BrowserWindow {
     alwaysOnTop: overlay.alwaysOnTop,
     // A HUD, not an app window: Ctrl/⌘+Shift+Space brings it back.
     skipTaskbar: true,
+    // macOS: an NSPanel, like Spotlight. A panel can float over another app's full-screen Space and
+    // take the keyboard without macOS switching Spaces; an ordinary window gets pulled back to the desktop.
+    ...(process.platform === 'darwin' ? { type: 'panel' as const, fullscreenable: false } : {}),
     // With click-through, the mouse reaches the overlay only over its controls; one click should press them.
     acceptFirstMouse: true,
     title: 'Dev Copilot',
