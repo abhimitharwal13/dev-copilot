@@ -15,10 +15,10 @@ const { showAndFocus } = await import('../src/main/window')
 import type { UiCommand } from '../src/shared/types'
 import type { ScreenCaptureService } from '../src/main/inputs/InputSource'
 
-function setup(capture: ScreenCaptureService['captureScreen']) {
+function setup(capture: ScreenCaptureService['captureScreen'], focused = false) {
   const buffer = new ContextBuffer()
   const commands: UiCommand[] = []
-  const win = {} as never
+  const win = { isVisible: () => focused, isFocused: () => focused } as never
   const deps = { buffer, getWindow: () => win, sendCommand: (c: UiCommand) => commands.push(c) }
   return { buffer, commands, run: () => captureScreen({ captureScreen: capture, captureRegion: capture }, deps) }
 }
@@ -35,6 +35,14 @@ describe('captureScreen', () => {
     expect(commands).toContainEqual({ type: 'focusPrompt' })
     expect(commands.at(-1)).toMatchObject({ type: 'notice', tone: 'info', message: expect.stringContaining('Screenshot 2 added') })
     expect(showAndFocus).toHaveBeenCalled()
+  })
+
+  it('does not take focus again when the overlay already has it', async () => {
+    vi.mocked(showAndFocus).mockClear()
+    const { commands, run } = setup(async () => ({ data: 'AAAA', mediaType: 'image/png' }), true)
+    await run()
+    expect(showAndFocus).not.toHaveBeenCalled()
+    expect(commands).toContainEqual({ type: 'focusPrompt' })
   })
 
   it('takes the whole screen by default and the picker only in region mode', async () => {

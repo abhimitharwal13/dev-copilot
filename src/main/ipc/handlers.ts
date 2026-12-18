@@ -7,7 +7,7 @@ import type { ContextBuffer } from '../inputs/ContextBuffer'
 import type { SolvePipeline } from '../pipeline/pipeline'
 import { createProvider, listProviders, PROVIDER_IDS } from '../providers/registry'
 import type { SettingsStore } from '../settings/SettingsStore'
-import { nudgeWindow } from '../window'
+import { nudgeWindow, setPointerOverControls } from '../window'
 
 export interface HandlerDeps {
   settings: SettingsStore
@@ -45,6 +45,10 @@ export function registerIpcHandlers({ settings, buffer, pipeline, getWindow }: H
   ipcMain.handle(IPC.windowMove, (_e, direction: 'Left' | 'Right' | 'Up' | 'Down') => {
     const win = getWindow()
     if (win) nudgeWindow(win, direction)
+  })
+  ipcMain.on(IPC.pointerOverControls, (_e, over: unknown) => {
+    const win = getWindow()
+    if (win) setPointerOverControls(win, over === true)
   })
   ipcMain.handle(IPC.fileSave, async (_e, defaultName: string, content: string) => {
     const win = getWindow()

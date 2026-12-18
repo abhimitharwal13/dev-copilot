@@ -69,7 +69,7 @@ Everything works without the mouse. Global shortcuts work while another app is f
 | `Ctrl/⌘ + Shift + Enter` | Solve the captured context without typing |
 | `Ctrl/⌘ + Shift + Space` | Show or hide the overlay |
 | `Ctrl/⌘ + M` | Minimize the overlay; press again (from any app) to bring it back |
-| `Ctrl/⌘ + Shift + M` | Mouse click-through on / off. On by default: clicks, scrolling and hovering go to the app behind the overlay, so you can draw or browse under it |
+| `Ctrl/⌘ + Shift + M` | Mouse click-through on / off. On by default: clicks, scrolling and hovering go to the app behind the overlay, so you can draw or browse under it. The overlay's own buttons, section chips and prompt box still take the mouse |
 | `Ctrl/⌘ + Shift + N` | New problem from any app: clears the answer and all captured context without taking focus from the app you're in |
 | `Ctrl/⌘ + Shift + Up / Down` | Scroll the answer without focusing the overlay |
 | `Ctrl/⌘ + Alt + Arrow keys` | Move the overlay (inside the overlay, `Ctrl/⌘ + Arrow keys` alone also works, except in the prompt box) |
@@ -80,6 +80,7 @@ Everything works without the mouse. Global shortcuts work while another app is f
 | `Esc` | Stop the answer, close a dialog, or hide the overlay |
 | `Tab` | Move between the prompt box and the answer |
 | `1…9` / `0` | Jump to that numbered section of the answer (`0` is section 10, or the question when there are fewer). The bar of numbered chips pinned above the answer shows these; it reads "Tab then a number to jump" while the prompt box has focus. Sending a prompt moves focus to the answer so these work right away; `Tab` or `Ctrl/⌘ + L` goes back to the prompt box, where digits type normally |
+| `Ctrl/⌘ + R` | Refine: back to the prompt box to type a follow-up, then `Enter`. Typing any letter while the answer has focus does the same |
 | `Alt + 1…5` | The "Ask next" chips above the prompt box: each sends a new follow-up question (they don't jump). Quick follow-ups for the current type (DSA: optimise space, edge cases, tests…; LLD: thread safety, new feature, patterns…; System Design: scale 10x, deep dive, schema & sharding, sequence diagram, interviewer follow-ups; Database: sample data, query tuning, NoSQL version…) |
 | `Ctrl/⌘ + 1…4` | Switch DSA / LLD / System Design / Database (re-runs the answer) |
 | `Ctrl/⌘ + N` | New problem |
@@ -103,7 +104,7 @@ Answers are split into numbered sections, listed in a bar pinned to the top of t
 
 ### Screen capture
 
-For pages where copying is blocked, `Ctrl/⌘ + Shift + S` screenshots the whole screen under the mouse pointer straight into the context buffer, with nothing to select. The overlay fades out for a split second so it isn't in the shot.
+For pages where copying is blocked, `Ctrl/⌘ + Shift + S` screenshots the whole screen under the mouse pointer straight into the context buffer, with nothing to select. The overlay fades out for a split second so it isn't in the shot (only when it is on the screen being captured), and comes back without re-taking focus if it already had it.
 
 To capture only part of the screen, `Ctrl/⌘ + Alt + S` freezes the screen and opens a region picker:
 

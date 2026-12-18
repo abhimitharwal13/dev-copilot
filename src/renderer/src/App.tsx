@@ -17,12 +17,14 @@ import { SettingsDialog } from './components/SettingsDialog'
 import { ShortcutHelp } from './components/ShortcutHelp'
 import { conversationMarkdown, sectionTitles, slug, solutionCode } from './answer'
 import { useSolve } from './hooks/useSolve'
-import { IS_MAC, prettyAccelerator, useKeyMap, type KeyMap } from './keyboard'
+import { IS_MAC, isTypingKey, prettyAccelerator, useKeyMap, type KeyMap } from './keyboard'
 
 const TYPE_ORDER: ProblemType[] = ['dsa', 'lld', 'hld', 'db']
 const SHORT_LABEL: Record<ProblemType, string> = { dsa: 'DSA', lld: 'LLD', hld: 'System Design', db: 'Database' }
 const MOD = IS_MAC ? '⌘' : 'Ctrl'
 const OPACITY_STEP = 0.08
+/** With click-through on, the mouse reaches the overlay only over these; elsewhere it works the app behind. */
+const MOUSE_TARGETS = 'button, a, textarea, input, select, .composer, .sections, .topbar, .dialog__backdrop'
 
 /** The digit that jumps to section `i` (0-based): 1…9, then 0 for the tenth. */
 function sectionKey(i: number): string {
@@ -64,6 +66,25 @@ export function App() {
     void api.providers.list().then(setProviders)
     void api.context.list().then(setContext)
     return api.context.onChanged(setContext)
+  }, [])
+
+  // Tell main when the pointer is over a control, so click-through lets clicks reach it.
+  useEffect(() => {
+    let over = false
+    const report = (next: boolean): void => {
+      if (next === over) return
+      over = next
+      api.ui.pointerOverControls(next)
+    }
+    const onMove = (e: MouseEvent): void =>
+      report(e.target instanceof Element && e.target.closest(MOUSE_TARGETS) !== null)
+    const onLeave = (): void => report(false)
+    document.addEventListener('mousemove', onMove)
+    document.documentElement.addEventListener('mouseleave', onLeave)
+    return () => {
+      document.removeEventListener('mousemove', onMove)
+      document.documentElement.removeEventListener('mouseleave', onLeave)
+    }
   }, [])
 
   useEffect(() => {
@@ -241,6 +262,8 @@ export function App() {
       else void api.ui.hideWindow()
     },
     'CommandOrControl+L': () => prompt.current?.focus(),
+    // Refine: back to the prompt box to type a follow-up (Enter sends it).
+    'CommandOrControl+R': () => prompt.current?.focus(),
     // Tab moves between the prompt box and the answer, where number keys jump between sections.
     Tab: () => (document.activeElement === prompt.current ? conversation.current?.focus() : prompt.current?.focus()),
     'CommandOrControl+N': newProblem,
@@ -293,7 +316,10 @@ export function App() {
     if (settings?.interviewStepMode) keyMap['Alt+N'] = () => submit(NEXT_SECTION_PROMPT)
   }
   // Dialogs own the keyboard while open (including recording new shortcuts).
-  useKeyMap(dialog ? {} : keyMap)
+  // Typing anywhere else (outside the prompt box) goes into the prompt box, so a follow-up can just be typed.
+  useKeyMap(dialog ? {} : keyMap, (e) => {
+    if (!dialog && isTypingKey(e) && e.key !== ' ') prompt.current?.focus()
+  })
 
   if (!settings) return <div className="loading">Loading…</div>
 

@@ -11,6 +11,7 @@ export const IN_APP_SHORTCUTS: [string, string][] = [
   ['Tab', 'Move between the prompt box and the answer (number keys work in the answer)'],
   ['1', '…9, 0: jump to that numbered section of the answer (0 is section 10, or the question when there are fewer); not while typing in the prompt, so press Tab first'],
   ['CommandOrControl+L', 'Focus the prompt box (from another app: the custom prompt shortcut above)'],
+  ['CommandOrControl+R', 'Refine: back to the prompt box to type a follow-up, then Enter. Typing any letter in the answer does the same'],
   ['CommandOrControl+Left', '…Right / Up / Down: move the overlay (outside the prompt box; from any app use the move shortcut above)'],
   ['Alt+1', '…Alt + 5: ask one of the "Ask next" follow-ups above the prompt box (a new question, not a jump)'],
   ['CommandOrControl+1', '…Ctrl + 4: switch DSA / LLD / System Design / Database'],

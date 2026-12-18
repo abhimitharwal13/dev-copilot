@@ -142,6 +142,11 @@ export function Composer({ isFollowUp, problemType, busy, onSubmit, onCancel, te
       />
       <div className="composer__actions">
         <span className="hint">
+          {isFollowUp && (
+            <>
+              <kbd>{MOD} + R</kbd> or just type to refine ·{' '}
+            </>
+          )}
           <kbd>Enter</kbd> send · <kbd>Shift + Enter</kbd> new line · <kbd>{MOD} + /</kbd> all shortcuts
         </span>
         {busy ? (
@@ -150,7 +155,7 @@ export function Composer({ isFollowUp, problemType, busy, onSubmit, onCancel, te
           </button>
         ) : (
           <button type="button" className="primary" onClick={() => submit()}>
-            {isFollowUp ? 'Refine' : 'Analyze'}
+            {isFollowUp ? 'Refine' : 'Analyze'} <kbd>Enter</kbd>
           </button>
         )}
       </div>

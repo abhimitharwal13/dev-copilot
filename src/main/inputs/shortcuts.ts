@@ -49,7 +49,8 @@ export async function captureScreen(
     if (!shot) return
     const count = deps.buffer.list().filter((i) => i.kind === 'image').length + 1
     deps.buffer.addImage(shot.data, shot.mediaType, 'screen')
-    if (win) showAndFocus(win)
+    // Taking focus again when the overlay already has it re-activates the app and flashes the window.
+    if (win && !(win.isVisible() && win.isFocused())) showAndFocus(win)
     deps.sendCommand({ type: 'focusPrompt' })
     deps.sendCommand({
       type: 'notice',

@@ -26,6 +26,8 @@ export function createOverlayWindow(overlay: OverlaySettings): BrowserWindow {
     alwaysOnTop: overlay.alwaysOnTop,
     // A HUD, not an app window: Ctrl/⌘+Shift+Space brings it back.
     skipTaskbar: true,
+    // With click-through, the mouse reaches the overlay only over its controls; one click should press them.
+    acceptFirstMouse: true,
     title: 'Dev Copilot',
     // No vibrancy: its blur hides the page behind. Translucency comes from the CSS alpha alone.
     webPreferences: {
@@ -38,9 +40,13 @@ export function createOverlayWindow(overlay: OverlaySettings): BrowserWindow {
   // Ask the OS to exclude this window from screen capture where supported.
   win.setContentProtection(true)
   applyOverlaySettings(win, overlay)
-  // macOS can drop the ignore-mouse flag when a hidden or minimized window comes back, so set it again.
+  // macOS can drop the ignore-mouse flag and the window level when a hidden or minimized window
+  // comes back (or another app goes full screen), so set both again.
   for (const event of ['show', 'restore', 'focus'] as const) {
-    win.on(event as 'show', () => win.setIgnoreMouseEvents(clickThrough))
+    win.on(event as 'show', () => {
+      applyMouse(win)
+      if (alwaysOnTop) win.setAlwaysOnTop(true, 'screen-saver')
+    })
   }
   // Chromium resets zoom on navigation and can remember a stray zoom per page; the setting always wins.
   win.webContents.on('did-finish-load', () => win.webContents.setZoomFactor(zoom))
@@ -63,24 +69,44 @@ export function createOverlayWindow(overlay: OverlaySettings): BrowserWindow {
 /** Text size from settings, re-applied after every page load. */
 let zoom = 1
 let clickThrough = true
+/** True while the pointer is over a button, the prompt box or another control (reported by the page). */
+let overControls = false
+let alwaysOnTop = true
 let onAllWorkspaces: boolean | undefined
+
+/**
+ * Click-through lets the mouse work the app behind, except over the overlay's own controls.
+ * `forward` keeps mouse-move events coming to the page, so it can say when the pointer is over one.
+ */
+function applyMouse(win: BrowserWindow): void {
+  win.setIgnoreMouseEvents(clickThrough && !overControls, { forward: true })
+}
+
+/** The page reports whether the pointer is over one of its controls. */
+export function setPointerOverControls(win: BrowserWindow, over: boolean): void {
+  if (over === overControls) return
+  overControls = over
+  applyMouse(win)
+}
 
 export function applyOverlaySettings(win: BrowserWindow, overlay: OverlaySettings): void {
   zoom = overlay.zoom
   win.webContents.setZoomFactor(zoom)
-  // 'screen-saver' keeps the overlay above other windows, including a full-screen browser.
-  win.setAlwaysOnTop(overlay.alwaysOnTop, 'screen-saver')
-  // Click-through: the mouse works the app behind (drawing, scrolling); the overlay stays keyboard-driven.
+  // Click-through: the mouse works the app behind (drawing, scrolling) except over the overlay's controls.
   clickThrough = overlay.clickThrough
-  win.setIgnoreMouseEvents(clickThrough)
-  // macOS gives each full-screen app its own Space; without this the overlay
-  // stays behind on the desktop Space and never shows over a full-screen browser.
+  applyMouse(win)
+  // macOS gives each full-screen app (a full-screen Chrome, say) its own Space; without this the overlay
+  // stays behind on the desktop Space and never shows over it.
   // Only when it changes: each call briefly turns the app into a background (UI element) process,
   // which on every opacity or zoom change knocked the overlay out of keyboard focus.
   if (process.platform === 'darwin' && onAllWorkspaces !== overlay.alwaysOnTop) {
     onAllWorkspaces = overlay.alwaysOnTop
     win.setVisibleOnAllWorkspaces(overlay.alwaysOnTop, { visibleOnFullScreen: overlay.alwaysOnTop })
   }
+  // After the Spaces call, which can drop the window back to the normal level.
+  // 'screen-saver' keeps the overlay above other windows, including a full-screen browser.
+  alwaysOnTop = overlay.alwaysOnTop
+  win.setAlwaysOnTop(overlay.alwaysOnTop, 'screen-saver')
 }
 
 /** Brings the overlay forward and gives it keyboard focus. */
@@ -90,6 +116,7 @@ export function showAndFocus(win: BrowserWindow): void {
   // macOS only lets a background app take the keyboard when it asks to steal focus; without
   // this the overlay shows but keys (Esc, typing) still go to the app underneath.
   if (process.platform === 'darwin') app.focus({ steal: true })
+  if (alwaysOnTop) win.setAlwaysOnTop(true, 'screen-saver')
   win.moveTop()
   win.focus()
   win.webContents.focus()

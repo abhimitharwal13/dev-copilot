@@ -79,18 +79,27 @@ function isTextField(target: EventTarget | null): boolean {
 /** A handler returning `false` passes the key on, as if it were not bound. */
 export type KeyMap = Record<string, (e: KeyboardEvent) => void | boolean>
 
+/** A key that types a character (letters, digits, punctuation, Shift + those), not a shortcut. */
+export function isTypingKey(e: KeyboardEvent): boolean {
+  return e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing
+}
+
 /**
  * In-window shortcuts. Keys are accelerators as produced by `eventAccelerator`.
  * The latest map is always used, so handlers may close over fresh state.
+ * `onUnbound` sees every key the map does not handle, outside text fields.
  */
-export function useKeyMap(map: KeyMap): void {
-  const ref = useRef(map)
-  ref.current = map
+export function useKeyMap(map: KeyMap, onUnbound?: (e: KeyboardEvent) => void): void {
+  const ref = useRef({ map, onUnbound })
+  ref.current = { map, onUnbound }
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
       const accelerator = eventAccelerator(e)
-      const handler = accelerator ? ref.current[accelerator] : undefined
-      if (!handler) return
+      const handler = accelerator ? ref.current.map[accelerator] : undefined
+      if (!handler) {
+        if (!isTextField(e.target)) ref.current.onUnbound?.(e)
+        return
+      }
       // Bare printable keys (section numbers) never fire while typing in a text field.
       if (accelerator?.length === 1 && isTextField(e.target)) return
       if (handler(e) === false) return

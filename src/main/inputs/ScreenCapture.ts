@@ -77,7 +77,9 @@ export class ElectronScreenCapture implements ScreenCaptureService {
     }
     const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
     const overlay = this.getOverlay()
-    const overlayWasVisible = overlay?.isVisible() ?? false
+    // Only an overlay on the display being captured has to leave the screen; elsewhere it stays put.
+    const overlayWasVisible =
+      !!overlay && overlay.isVisible() && !overlay.isMinimized() && intersects(overlay.getBounds(), display.bounds)
     // macOS and Windows can fade the overlay out in place; hiding it makes the screen jump.
     const fade = process.platform !== 'linux'
     if (overlayWasVisible) {
@@ -180,6 +182,10 @@ function encode(image: NativeImage): CapturedImage {
   const png = scaled.toPNG()
   if (png.length <= MAX_PNG_BYTES) return { data: png.toString('base64'), mediaType: 'image/png' }
   return { data: scaled.toJPEG(88).toString('base64'), mediaType: 'image/jpeg' }
+}
+
+function intersects(a: Rect, b: Rect): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 }
 
 function parseRect(value: unknown): Rect | null {

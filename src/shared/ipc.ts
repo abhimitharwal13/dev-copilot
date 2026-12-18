@@ -30,6 +30,7 @@ export const IPC = {
   uiCommand: 'ui:command',
   windowHide: 'window:hide',
   windowMove: 'window:move',
+  pointerOverControls: 'window:pointer-over-controls',
   fileSave: 'file:save',
   shortcutsFailed: 'shortcuts:failed',
   captureImage: 'capture:image',
@@ -66,6 +67,8 @@ export interface DevCopilotApi {
     onCommand(listener: (command: UiCommand) => void): () => void
     hideWindow(): Promise<void>
     moveWindow(direction: 'Left' | 'Right' | 'Up' | 'Down'): Promise<void>
+    /** With click-through on, the mouse reaches the overlay only while this says it is over a control. */
+    pointerOverControls(over: boolean): void
     /** Opens a save dialog and writes the file; resolves to the path, or null when cancelled. */
     saveFile(defaultName: string, content: string): Promise<string | null>
     /** Global shortcuts that could not be registered, usually because another app owns them. */

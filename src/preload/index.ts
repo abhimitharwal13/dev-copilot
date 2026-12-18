@@ -35,6 +35,7 @@ const api: DevCopilotApi = {
     onCommand: (listener) => subscribe<UiCommand>(IPC.uiCommand, listener),
     hideWindow: () => ipcRenderer.invoke(IPC.windowHide),
     moveWindow: (direction) => ipcRenderer.invoke(IPC.windowMove, direction),
+    pointerOverControls: (over) => ipcRenderer.send(IPC.pointerOverControls, over),
     saveFile: (defaultName, content) => ipcRenderer.invoke(IPC.fileSave, defaultName, content),
     failedShortcuts: () => ipcRenderer.invoke(IPC.shortcutsFailed)
   },
