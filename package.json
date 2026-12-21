@@ -14,7 +14,8 @@
     "dist:linux": "npm run build && electron-builder --linux",
     "dist:win": "npm run build && electron-builder --win",
     "dist:mac": "npm run build && electron-builder --mac",
-    "install:mac": "bash scripts/install-mac.sh"
+    "install:mac": "bash scripts/install-mac.sh",
+    "license": "node scripts/license/keygen.mjs"
   },
   "author": "Abhi",
   "license": "MIT",
@@ -49,6 +50,15 @@
     "files": [
       "out/**/*"
     ],
+    "asar": true,
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
     "mac": {
       "extraResources": [
         {

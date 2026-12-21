@@ -4,3 +4,4 @@ dist
 *.log
 releases
 build/mac-helper/
+.dev-copilot-license/

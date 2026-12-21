@@ -14,6 +14,8 @@ Ready-built installers are in `releases/` of the project folder:
 
 Launching the app again while it runs brings the existing overlay to the front.
 
+Installed builds ask for a **license key** on first launch: press **Copy** to copy the computer's machine code, send it to the owner, and paste the key you get back. Each key works on one computer. How keys are made: [scripts/license/README.md](scripts/license/README.md).
+
 ## Run from source
 
 ```bash

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'"
+    />
+    <title>Activate Dev Copilot</title>
+  </head>
+  <body>
+    <main class="activate">
+      <h1>Activate Dev Copilot</h1>
+      <p class="muted">This copy needs a license key. Each key works on one computer.</p>
+
+      <section>
+        <label>1. Send this computer's code to get your key</label>
+        <div class="code-row">
+          <code id="machine-code">…</code>
+          <button id="copy" class="secondary" type="button">Copy <kbd id="copy-keys">⌘⇧C</kbd></button>
+        </div>
+      </section>
+
+      <section>
+        <label for="key">2. Paste the key you received</label>
+        <textarea id="key" rows="4" spellcheck="false" autocomplete="off" placeholder="DCK1.…"></textarea>
+      </section>
+
+      <p id="message" class="message" role="status"></p>
+
+      <div class="actions">
+        <button id="quit" class="secondary" type="button">Quit <kbd>Esc</kbd></button>
+        <button id="activate" class="primary" type="button">Activate <kbd>Enter</kbd></button>
+      </div>
+    </main>
+    <script type="module" src="/src/activate.ts"></script>
+  </body>
+</html>

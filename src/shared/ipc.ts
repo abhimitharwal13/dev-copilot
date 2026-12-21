@@ -35,8 +35,21 @@ export const IPC = {
   fileSave: 'file:save',
   shortcutsFailed: 'shortcuts:failed',
   captureImage: 'capture:image',
-  captureDone: 'capture:done'
+  captureDone: 'capture:done',
+  licenseStatus: 'license:status',
+  licenseActivate: 'license:activate',
+  licenseQuit: 'license:quit'
 } as const
+
+/** What the activation window shows. */
+export interface LicenseStatus {
+  machineCode: string
+  licensed: boolean
+  licensedTo?: string
+  expires?: string
+  /** Why the saved or entered key was refused. */
+  error?: string
+}
 
 /** The API the preload script exposes on `window.devCopilot`. */
 export interface DevCopilotApi {
@@ -76,6 +89,13 @@ export interface DevCopilotApi {
     saveFile(defaultName: string, content: string): Promise<string | null>
     /** Global shortcuts that could not be registered, usually because another app owns them. */
     failedShortcuts(): Promise<string[]>
+  }
+  /** Used only by the activation window shown before a license key is entered. */
+  license: {
+    status(): Promise<LicenseStatus>
+    /** Checks and saves the key; on success the app opens and this window closes. */
+    activate(key: string): Promise<LicenseStatus>
+    quit(): void
   }
   /** Used only by the screen region picker window. */
   capture: {

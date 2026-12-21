@@ -47,6 +47,26 @@ xattr -cr "$APP.new"
 rm -rf "$APP"
 mv "$APP.new" "$APP"
 
+# Installed builds need a license key. On the owner's Mac (the one holding the signing key),
+# issue a key for this Mac automatically so the activation screen never appears here.
+for dir in "$HOME/claude/dev-copilot-license" "$HOME/.dev-copilot-license"; do
+  if [ -z "${DEV_COPILOT_LICENSE_DIR:-}" ] && [ -f "$dir/private.pem" ]; then export DEV_COPILOT_LICENSE_DIR="$dir"; fi
+done
+if [ -n "${DEV_COPILOT_LICENSE_DIR:-}" ]; then
+  DATA="$HOME/Library/Application Support/dev-copilot-desktop"
+  if [ ! -f "$DATA/settings.json" ] && [ -f "$HOME/Library/Application Support/Dev Copilot/settings.json" ]; then
+    DATA="$HOME/Library/Application Support/Dev Copilot"
+  fi
+  if [ ! -f "$DATA/license.json" ]; then
+    echo "==> Licensing this Mac (owner)"
+    MACHINE="$(node scripts/license/keygen.mjs this-machine)"
+    KEY="$(node scripts/license/keygen.mjs issue --to "$(id -F 2>/dev/null || whoami) (owner)" --machine "$MACHINE" --again --json \
+      | node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0, "utf8")).key)')"
+    mkdir -p "$DATA"
+    printf '{ "key": "%s" }\n' "$KEY" > "$DATA/license.json"
+  fi
+fi
+
 echo "==> Opening Dev Copilot"
 # Open by path: `open -a` can pick another copy of the app with the same bundle id.
 open "$APP"

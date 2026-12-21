@@ -37,7 +37,9 @@ export function createOverlayWindow(overlay: OverlaySettings): BrowserWindow {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      // No DevTools in installed builds, so the page's code and memory can't be inspected.
+      devTools: !app.isPackaged
     }
   })
   // Ask the OS to exclude this window from screen capture where supported.

@@ -7,6 +7,8 @@ import { ElectronScreenCapture } from './inputs/ScreenCapture'
 import { registerShortcuts } from './inputs/shortcuts'
 import { registerIpcHandlers } from './ipc/handlers'
 import { SolvePipeline } from './pipeline/pipeline'
+import { ensureLicensed, licenseRequired } from './license/gate'
+import { blockDebuggingInPackagedApp } from './hardening'
 import { createProvider } from './providers/registry'
 import { type SecretCodec, SettingsStore } from './settings/SettingsStore'
 import { applyOverlaySettings, createOverlayWindow, showAndFocus } from './window'
@@ -39,13 +41,15 @@ const secretCodec: SecretCodec = {
   }
 }
 
+blockDebuggingInPackagedApp()
+
 // Launching the app again (e.g. double-clicking its icon) focuses the running overlay.
 if (!app.requestSingleInstanceLock()) app.quit()
 app.on('second-instance', () => {
   if (mainWindow) showAndFocus(mainWindow)
 })
 
-void app.whenReady().then(() => {
+void app.whenReady().then(async () => {
   // macOS: a dock-less accessory app, like Spotlight. Bringing it forward then never switches Spaces,
   // so the overlay opens over whatever you are in (a full-screen Chrome) instead of jumping elsewhere.
   if (process.platform === 'darwin') app.setActivationPolicy('accessory')
@@ -58,6 +62,9 @@ void app.whenReady().then(() => {
       // ⌘ / Ctrl + M (minimize) is a global shortcut instead of a menu item, so it also restores.
     ])
   )
+  // Nothing else starts (overlay, shortcuts, providers) until this computer has a valid key.
+  if (licenseRequired()) await ensureLicensed()
+
   const settings = new SettingsStore(join(app.getPath('userData'), 'settings.json'), secretCodec)
   const buffer = new ContextBuffer()
   const pipeline = new SolvePipeline({

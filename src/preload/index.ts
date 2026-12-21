@@ -40,6 +40,11 @@ const api: DevCopilotApi = {
     saveFile: (defaultName, content) => ipcRenderer.invoke(IPC.fileSave, defaultName, content),
     failedShortcuts: () => ipcRenderer.invoke(IPC.shortcutsFailed)
   },
+  license: {
+    status: () => ipcRenderer.invoke(IPC.licenseStatus),
+    activate: (key) => ipcRenderer.invoke(IPC.licenseActivate, key),
+    quit: () => ipcRenderer.send(IPC.licenseQuit)
+  },
   capture: {
     image: () => ipcRenderer.invoke(IPC.captureImage),
     done: (rect) => ipcRenderer.send(IPC.captureDone, rect)
