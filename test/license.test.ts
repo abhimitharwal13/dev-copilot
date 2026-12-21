@@ -118,3 +118,24 @@ describe('LicenseStore', () => {
     expect(await store.current()).toBeNull()
   })
 })
+
+describe('TamperStore', () => {
+  it('blocks keys, survives reloads and catches hand edits and clock rollback', async () => {
+    const { TamperStore } = await import('../src/main/license/tamper')
+    const path = join(dir, '.dc-ks')
+    const store = new TamperStore(path)
+    expect(store.read()).toMatchObject({ locked: [], seen: 0 })
+    store.lock('abc123', 'test')
+    expect(new TamperStore(path).read()).toMatchObject({ locked: ['abc123'] })
+    // Clock: first run records the time; a run three days earlier is a rollback.
+    const now = Date.now()
+    expect(store.touch(now)).toBe(false)
+    expect(store.touch(now - 3 * 86400_000)).toBe(true)
+    expect(store.touch(now - 3600_000)).toBe(false)
+    // Removing the blocked id by hand breaks the seal.
+    const [body, seal] = readFileSync(path, 'utf8').split('.')
+    const state = JSON.parse(Buffer.from(body, 'base64url').toString())
+    writeFileSync(path, `${Buffer.from(JSON.stringify({ ...state, locked: [] })).toString('base64url')}.${seal}`)
+    expect(store.read()).toBe('edited')
+  })
+})

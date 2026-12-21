@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { checkLicenseKey, type LicenseCheck } from './licenseKey'
 
 export interface LicenseStoreOptions {
@@ -33,6 +33,11 @@ export class LicenseStore {
   async current(): Promise<LicenseCheck | null> {
     const key = this.savedKey()
     return key ? this.check(key) : null
+  }
+
+  /** Removes the saved key from this computer. */
+  clear(): void {
+    rmSync(this.opts.path, { force: true })
   }
 
   /** Checks a key and saves it when valid. */

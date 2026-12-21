@@ -50,10 +50,21 @@ function normalizeMachineCode(code) {
 function thisMachineCode() {
   let id = ''
   if (process.platform === 'darwin') {
-    id = /"IOPlatformUUID"\s*=\s*"([^"]+)"/.exec(execFileSync('/usr/sbin/ioreg', ['-rd1', '-c', 'IOPlatformExpertDevice'], { encoding: 'utf8' }))?.[1] ?? ''
+    const out = execFileSync('/usr/sbin/ioreg', ['-rd1', '-c', 'IOPlatformExpertDevice'], { encoding: 'utf8' })
+    const uuid = /"IOPlatformUUID"\s*=\s*"([^"]+)"/.exec(out)?.[1]
+    const serial = /"IOPlatformSerialNumber"\s*=\s*"([^"]+)"/.exec(out)?.[1] ?? ''
+    if (uuid) id = `${uuid}|${serial}`
   } else if (process.platform === 'win32') {
-    const out = execFileSync('reg', ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid'], { encoding: 'utf8' })
-    id = /MachineGuid\s+REG_SZ\s+(\S+)/i.exec(out)?.[1] ?? ''
+    const query = (key, value) => {
+      try {
+        const out = execFileSync('reg', ['query', key, '/v', value], { encoding: 'utf8' })
+        return new RegExp(`${value}\\s+REG_SZ\\s+(\\S+)`, 'i').exec(out)?.[1] ?? ''
+      } catch {
+        return ''
+      }
+    }
+    const guid = query('HKLM\\SOFTWARE\\Microsoft\\Cryptography', 'MachineGuid')
+    if (guid) id = `${guid}|${query('HKLM\\SYSTEM\\HardwareConfig', 'LastConfig').replace(/[{}]/g, '')}`
   } else {
     for (const path of ['/etc/machine-id', '/var/lib/dbus/machine-id']) if (!id && existsSync(path)) id = readFileSync(path, 'utf8').trim()
   }

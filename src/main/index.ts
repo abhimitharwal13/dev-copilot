@@ -8,7 +8,6 @@ import { registerShortcuts } from './inputs/shortcuts'
 import { registerIpcHandlers } from './ipc/handlers'
 import { SolvePipeline } from './pipeline/pipeline'
 import { ensureLicensed, licenseRequired } from './license/gate'
-import { blockDebuggingInPackagedApp } from './hardening'
 import { createProvider } from './providers/registry'
 import { type SecretCodec, SettingsStore } from './settings/SettingsStore'
 import { applyOverlaySettings, createOverlayWindow, showAndFocus } from './window'
@@ -40,8 +39,6 @@ const secretCodec: SecretCodec = {
     throw new Error('Unknown secret encoding')
   }
 }
-
-blockDebuggingInPackagedApp()
 
 // Launching the app again (e.g. double-clicking its icon) focuses the running overlay.
 if (!app.requestSingleInstanceLock()) app.quit()

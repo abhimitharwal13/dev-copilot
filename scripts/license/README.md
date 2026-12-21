@@ -32,10 +32,11 @@ Kept in `$DEV_COPILOT_LICENSE_DIR`, default `~/.dev-copilot-license/` (`scripts/
 
 The format is ready for a small server: a "request access" form sends the machine code, you approve, the server runs the same signing step and emails the key, and its database replaces `issued.jsonl` (one row per machine, which is what stops a key being reused).
 
-## Source protection (what an installed build does)
+## Source protection and tamper response (installed builds)
 
-- The main process (prompts, providers, the license check) ships as **V8 bytecode** (`out/main/index.jsc`), not JavaScript. The preload and page are minified, with no source maps.
-- **Electron fuses** (`package.json` → `build.electronFuses`): no `ELECTRON_RUN_AS_NODE`, no `NODE_OPTIONS`, no `--inspect`, the app loads only from its `app.asar`, and on macOS and Windows the asar's hash is checked at startup, so an edited `app.asar` refuses to run.
-- DevTools are off in every window, and the app exits if started with `--remote-debugging-port` or `--inspect`.
+- **Bytecode + obfuscation.** The main process (prompts, providers, the license check) is first scrambled with javascript-obfuscator (every string moved into an RC4-encrypted table, names replaced, control flow shuffled), then compiled to **V8 bytecode** (`out/main/index.jsc`). `strings` on it shows no prompt text. The preload and page are minified, with no source maps.
+- **Electron fuses** (`package.json` → `build.electronFuses`): no `ELECTRON_RUN_AS_NODE`, no `NODE_OPTIONS`, no `--inspect`, the app loads only from its `app.asar`, and on macOS and Windows the asar's hash is checked at startup, so an edited `app.asar` refuses to run. DevTools are off in every window.
+- **Machine binding** uses two hardware ids where the OS has them (macOS: platform UUID + serial number; Windows: MachineGuid + SMBIOS UUID), so faking one is not enough.
+- **Lock-down on tampering** (`src/main/license/gate.ts`, `tamper.ts`): starting the app with a debugger flag, a debugger attaching later (checked every 2 s), DevTools opening, dylib injection on macOS, editing the app's tamper record, or turning the clock back to stretch an expiring key all do the same thing: the key is **blocked on that computer**, the saved license is deleted, the user sees "Dev Copilot has been locked, ask Abhi for a new key", and the app quits. Pasting the same key again is refused. The record lives one folder above the app's data (`<appData>/.dc-ks`) and is sealed with an HMAC, so it survives deleting the app's settings and can't be edited by hand.
 
-No desktop app can be made impossible to crack: someone skilled and determined can still decompile bytecode or patch the binary, and prompt text inside the bytecode can be read as strings. These steps stop casual copying, unzipping the app to read its source, and simple key sharing.
+What this does not stop: someone skilled can still reverse-engineer V8 bytecode, patch the binary and re-sign it, or delete the hidden record by hand to unblock a key on their own computer. Offline protection can only raise the cost. The real fix for that is the server above: keys checked online, so a blocked key stays blocked everywhere.
