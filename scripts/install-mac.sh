@@ -14,6 +14,9 @@ if [ "$(uname -m)" = "arm64" ]; then ARCH=arm64; OUT="dist/mac-arm64"; else ARCH
 BUILT="$OUT/Dev Copilot.app"
 APP="/Applications/Dev Copilot.app"
 
+echo "==> Installing dependencies"
+npm install --no-audit --no-fund
+
 echo "==> Building"
 npm run build
 

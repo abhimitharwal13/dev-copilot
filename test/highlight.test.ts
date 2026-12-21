@@ -30,6 +30,14 @@ describe('highlightCode', () => {
     expect(html).toContain('<span class="code-hint"><b>Hint:</b> two pointers</span>')
   })
 
+  it('marks Hint in comments that also hold a nested tag (TODO:, @param)', () => {
+    const py = highlightCode('# TODO: Hint: try two pointers\nx = 1', 'python')
+    expect(py).toContain('<span class="code-hint"><b>Hint:</b> try two pointers</span>')
+    const java = highlightCode('/**\n * @param nums Hint: unsorted input\n */\nint x;', 'java')
+    expect(java).toContain('<span class="code-hint"><b>Hint:</b> unsorted input</span>')
+    expect(java).toContain('<span class="hljs-type">int</span>')
+  })
+
   it('maps fence aliases and escapes unknown languages', () => {
     expect(languageFor('C++')).toBe('cpp')
     expect(languageFor('c#')).toBe('csharp')

@@ -39,10 +39,21 @@ export function languageFor(tag: string): string | undefined {
  * Inside each comment, wrap `Hint:` and the rest of that line so it stands out from plain comments.
  * Matches only text between tags, so nested spans and escaped entities are left intact.
  */
-function markHints(html: string): string {
-  return html.replace(/(<span class="hljs-comment">)([\s\S]*?)(<\/span>)/g, (_m, open: string, body: string, close: string) => {
-    const marked = body.replace(/\b(Hint:)([^\n<]*)/g, '<span class="code-hint"><b>$1</b>$2</span>')
-    return open + marked + close
+export function markHints(html: string): string {
+  // Walk tags and text, tracking whether we are inside a comment span at any depth, so a comment
+  // holding a nested span (`# TODO: Hint: ...`, `@param x Hint: ...`) is still marked.
+  const stack: boolean[] = []
+  return html.replace(/(<span\b[^>]*>)|(<\/span>)|([^<]+)/g, (part, open?: string, close?: string, text?: string) => {
+    if (open !== undefined) {
+      stack.push(open.includes('hljs-comment'))
+      return part
+    }
+    if (close !== undefined) {
+      stack.pop()
+      return part
+    }
+    if (text === undefined || !stack.includes(true)) return part
+    return text.replace(/\b(Hint:)([^\n]*)/g, '<span class="code-hint"><b>$1</b>$2</span>')
   })
 }
 
