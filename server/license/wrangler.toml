@@ -1,0 +1,21 @@
+# Dev Copilot license server. See README.md for first-time setup.
+name = "dev-copilot-license"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# The public half of the signing key (same as src/main/license/publicKey.ts in the app). Not secret.
+LICENSE_PUBLIC_KEY = """-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAXTelE6sM/SVATwFqENTWfGoxGvKFXUSjV1IdLCdvt5s=
+-----END PUBLIC KEY-----"""
+
+# Secrets, set with `npx wrangler secret put NAME` (never written in this file):
+#   LICENSE_PRIVATE_KEY  the signing key, the whole private.pem
+#   ADMIN_TOKEN          the password for /admin
+#   NOTIFY_URL           optional: an ntfy.sh topic URL or a Discord/Slack webhook, pinged on each new request
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dev-copilot-licenses"
+database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"

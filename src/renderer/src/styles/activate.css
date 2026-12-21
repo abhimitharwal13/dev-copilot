@@ -26,7 +26,17 @@ textarea {
   width: 100%; font: 12px/1.4 var(--mono); color: var(--text); background: var(--panel);
   border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; resize: none; word-break: break-all;
 }
-textarea:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+input[type='text'] {
+  flex: 1; min-width: 0; font: inherit; color: var(--text); background: var(--panel);
+  border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px;
+}
+.request-row { display: flex; gap: 8px; }
+.request-state { margin: 8px 0 0; min-height: 18px; color: var(--muted); }
+.request-state.ok { color: var(--ok); }
+.request-state.err { color: var(--err); }
+.request-state.wait::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.25; } }
+input[type='text']:focus, textarea:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
 .message { min-height: 20px; margin: 0; color: var(--muted); }
 .message.ok { color: var(--ok); }
 .message.err { color: var(--err); }

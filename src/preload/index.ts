@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import { type DevCopilotApi, IPC } from '../shared/ipc'
+import { type DevCopilotApi, IPC, type LicenseStatus } from '../shared/ipc'
 import type { ContextItem, PublicSettings, SolveEvent, UiCommand } from '../shared/types'
 
 function subscribe<T>(channel: string, listener: (payload: T) => void): () => void {
@@ -43,6 +43,8 @@ const api: DevCopilotApi = {
   license: {
     status: () => ipcRenderer.invoke(IPC.licenseStatus),
     activate: (key) => ipcRenderer.invoke(IPC.licenseActivate, key),
+    request: (input) => ipcRenderer.invoke(IPC.licenseRequest, input),
+    onChanged: (listener) => subscribe<LicenseStatus>(IPC.licenseChanged, listener),
     quit: () => ipcRenderer.send(IPC.licenseQuit)
   },
   capture: {

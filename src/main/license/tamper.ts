@@ -10,12 +10,17 @@ import { readFileSync, writeFileSync } from 'node:fs'
  * - `seen`: the latest time the app has run, to catch the clock being turned back to stretch
  *   an expiring key.
  *
+ * - `checked`: when the license server last confirmed the key (ms). Past the offline grace period
+ *   the app must reach the server again before it opens.
+ *
  * The record carries an HMAC, so editing it (to unblock a key) is detected and counts as tampering.
  */
 export interface TamperState {
   locked: string[]
   seen: number
-  events: { at: string; key?: string; reason: string }[]
+  checked: number
+  /** `full` is the whole key, kept only until the lock-down has been reported to the license server. */
+  events: { at: string; key?: string; reason: string; full?: string; reported?: boolean }[]
 }
 
 // Not a real secret (it ships in the app), but it lives in obfuscated bytecode, so the file
@@ -26,7 +31,8 @@ function mac(body: string): Buffer {
   return createHmac('sha256', SEAL).update(body).digest()
 }
 
-const EMPTY: TamperState = { locked: [], seen: 0, events: [] }
+const EMPTY: TamperState = { locked: [], seen: 0, checked: 0, events: [] }
+const fresh = (): TamperState => ({ ...EMPTY, locked: [], events: [] })
 
 export class TamperStore {
   constructor(private readonly path: string) {}
@@ -37,7 +43,7 @@ export class TamperStore {
     try {
       text = readFileSync(this.path, 'utf8').trim()
     } catch {
-      return { ...EMPTY, locked: [], events: [] }
+      return fresh()
     }
     const [body, seal] = text.split('.')
     if (!body || !seal) return 'edited'
@@ -46,7 +52,7 @@ export class TamperStore {
     if (given.length !== expected.length || !timingSafeEqual(given, expected)) return 'edited'
     try {
       const state = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as TamperState
-      return { locked: state.locked ?? [], seen: state.seen ?? 0, events: state.events ?? [] }
+      return { locked: state.locked ?? [], seen: state.seen ?? 0, checked: state.checked ?? 0, events: state.events ?? [] }
     } catch {
       return 'edited'
     }
@@ -61,13 +67,36 @@ export class TamperStore {
     }
   }
 
-  /** Blocks a key on this computer and records why. */
-  lock(keyId: string | undefined, reason: string): void {
+  /**
+   * Blocks a key on this computer and records why. Pass the whole key to have the lock-down reported
+   * to the license server (which then revokes the key everywhere) the next time the app can reach it.
+   */
+  lock(keyId: string | undefined, reason: string, fullKey?: string): void {
     const current = this.read()
-    const state = current === 'edited' ? { ...EMPTY, locked: [], events: [] } : current
+    const state = current === 'edited' ? fresh() : current
     if (keyId && !state.locked.includes(keyId)) state.locked.push(keyId)
-    state.events.push({ at: new Date().toISOString(), key: keyId, reason })
+    state.events.push({ at: new Date().toISOString(), key: keyId, reason, ...(fullKey ? { full: fullKey, reported: false } : {}) })
     this.write(state)
+  }
+
+  /** Lock-downs not yet reported to the license server. */
+  unreported(): { key: string; reason: string }[] {
+    const s = this.read()
+    if (s === 'edited') return []
+    return s.events.filter((e) => e.full && !e.reported).map((e) => ({ key: e.full!, reason: e.reason }))
+  }
+
+  /** Marks a lock-down as reported and drops the stored key. */
+  markReported(fullKey: string): void {
+    const s = this.read()
+    if (s === 'edited') return
+    this.write({ ...s, events: s.events.map((e) => (e.full === fullKey ? { at: e.at, key: e.key, reason: e.reason, reported: true } : e)) })
+  }
+
+  /** Records that the license server confirmed the key just now. */
+  markChecked(now = Date.now()): void {
+    const s = this.read()
+    if (s !== 'edited') this.write({ ...s, checked: now })
   }
 
   /** Records that the app ran now. Returns true when the clock was turned back by more than two days. */

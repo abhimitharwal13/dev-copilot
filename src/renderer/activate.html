@@ -13,8 +13,18 @@
       <h1>Activate Dev Copilot</h1>
       <p class="muted">This copy needs a license key. Each key works on one computer.</p>
 
+      <section id="request-section" hidden>
+        <label for="name">Request a key from Abhi</label>
+        <div class="request-row">
+          <input id="name" type="text" maxlength="80" autocomplete="name" placeholder="Your name" spellcheck="false" />
+          <input id="contact" type="text" maxlength="120" autocomplete="email" placeholder="Email or phone (optional)" spellcheck="false" />
+          <button id="request" class="secondary" type="button">Request <kbd>Enter</kbd></button>
+        </div>
+        <p id="request-state" class="request-state" role="status"></p>
+      </section>
+
       <section>
-        <label>1. Send this computer's code to get your key</label>
+        <label id="code-label">1. Send this computer's code to get your key</label>
         <div class="code-row">
           <code id="machine-code">…</code>
           <button id="copy" class="secondary" type="button">Copy <kbd id="copy-keys">⌘⇧C</kbd></button>
@@ -22,7 +32,7 @@
       </section>
 
       <section>
-        <label for="key">2. Paste the key you received</label>
+        <label for="key" id="key-label">2. Paste the key you received</label>
         <textarea id="key" rows="4" spellcheck="false" autocomplete="off" placeholder="DCK1.…"></textarea>
       </section>
 

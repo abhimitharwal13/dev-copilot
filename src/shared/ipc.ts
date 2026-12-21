@@ -38,6 +38,8 @@ export const IPC = {
   captureDone: 'capture:done',
   licenseStatus: 'license:status',
   licenseActivate: 'license:activate',
+  licenseRequest: 'license:request',
+  licenseChanged: 'license:changed',
   licenseQuit: 'license:quit'
 } as const
 
@@ -49,6 +51,17 @@ export interface LicenseStatus {
   expires?: string
   /** Why the saved or entered key was refused. */
   error?: string
+  /** True when a license server is set up, so a key can be requested from this window. */
+  online?: boolean
+  /** The key request sent from this computer, while it waits for Abhi or after he declined it. */
+  request?: { status: 'pending' | 'rejected'; name: string }
+}
+
+/** What the activation window sends to ask for a key. */
+export interface LicenseRequestInput {
+  name: string
+  contact?: string
+  note?: string
 }
 
 /** The API the preload script exposes on `window.devCopilot`. */
@@ -95,6 +108,10 @@ export interface DevCopilotApi {
     status(): Promise<LicenseStatus>
     /** Checks and saves the key; on success the app opens and this window closes. */
     activate(key: string): Promise<LicenseStatus>
+    /** Sends a key request to the license server; the window then waits for approval. */
+    request(input: LicenseRequestInput): Promise<LicenseStatus>
+    /** Status changes found while waiting (approved, declined). */
+    onChanged(listener: (status: LicenseStatus) => void): () => void
     quit(): void
   }
   /** Used only by the screen region picker window. */

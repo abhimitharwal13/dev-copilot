@@ -12,7 +12,8 @@ export interface LicenseStoreOptions {
 export class LicenseStore {
   constructor(private readonly opts: LicenseStoreOptions) {}
 
-  private savedKey(): string | null {
+  /** The activated key as saved, or null. */
+  savedKey(): string | null {
     try {
       const data = JSON.parse(readFileSync(this.opts.path, 'utf8')) as { key?: unknown }
       return typeof data.key === 'string' ? data.key : null
