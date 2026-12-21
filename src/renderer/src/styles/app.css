@@ -184,3 +184,23 @@ kbd { font-family: var(--mono); font-size: 12px; padding: 1px 5px; border: 1px s
 .mouse-mode { background: var(--panel-2); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .mouse-mode kbd { font-size: 10px; padding: 0 4px; opacity: 0.7; }
 .mouse-mode--on { color: var(--text, inherit); border-color: var(--accent, var(--border)); }
+
+/* Code colours (highlight.js classes). Comments are dim italic so code reads first;
+   `Hint:` lines in comments are bright amber so the key insight is easy to find. */
+.codeblock code.hljs { color: var(--text); }
+.hljs-comment, .hljs-quote { color: #7f8a9a; font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal { color: #c792ea; }
+.hljs-built_in, .hljs-type, .hljs-class .hljs-title, .hljs-title.class_ { color: #ffcb6b; }
+.hljs-title, .hljs-title.function_, .hljs-section { color: #82aaff; }
+.hljs-string, .hljs-regexp, .hljs-char, .hljs-template-string { color: #c3e88d; }
+.hljs-number, .hljs-symbol, .hljs-bullet { color: #f78c6c; }
+.hljs-meta, .hljs-annotation, .hljs-meta .hljs-keyword { color: #89ddff; }
+.hljs-attr, .hljs-attribute, .hljs-variable, .hljs-params { color: #e6e9ef; }
+.hljs-doctag { color: #a3b1c6; font-weight: 600; }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: 700; }
+.code-hint {
+  color: #ffd166; font-style: normal;
+  background: rgb(255 209 102 / 12%); border-radius: 3px; padding: 0 3px;
+}
+.code-hint b { font-weight: 700; }

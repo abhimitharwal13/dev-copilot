@@ -26,6 +26,7 @@
     "electron": "^44.9.0",
     "electron-builder": "^26.15.3",
     "electron-vite": "^6.0.0",
+    "highlight.js": "^11.13.0",
     "mermaid": "^12.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -49,15 +50,15 @@
       "out/**/*"
     ],
     "mac": {
-    "extraResources": [
-      {
-        "from": "build/mac-helper",
-        "to": ".",
-        "filter": [
-          "sck-capture"
-        ]
-      }
-    ],
+      "extraResources": [
+        {
+          "from": "build/mac-helper",
+          "to": ".",
+          "filter": [
+            "sck-capture"
+          ]
+        }
+      ],
       "target": [
         {
           "target": "dmg",

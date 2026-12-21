@@ -1,11 +1,13 @@
-import { memo, useState, type ReactNode } from 'react'
+import { memo, useMemo, useState, type ReactNode } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { headingTitle } from '../answer'
+import { highlightCode } from '../highlight'
 import { Mermaid } from './Mermaid'
 
 function CodeBlock({ language, code }: { language: string; code: string }) {
   const [copied, setCopied] = useState(false)
+  const html = useMemo(() => highlightCode(code, language), [code, language])
   const copy = (): void => {
     void navigator.clipboard.writeText(code).then(() => {
       setCopied(true)
@@ -21,7 +23,8 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
         </button>
       </div>
       <pre>
-        <code>{code}</code>
+        {/* highlightCode escapes the source, so this HTML holds only its own spans. */}
+        <code className="hljs" dangerouslySetInnerHTML={{ __html: html }} />
       </pre>
     </div>
   )

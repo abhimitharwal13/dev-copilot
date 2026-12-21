@@ -203,6 +203,11 @@ export function App() {
   const jumpSection = (direction: 1 | -1): void => {
     const el = conversation.current
     if (!el) return
+    // Step through the numbered sections like the number keys do, so the bar's highlight moves
+    // even when the last sections are too short to scroll to the top.
+    const next = activeSection + direction
+    if (next >= 0 && next < sectionHeadings().length) return jumpTo(next + 1)
+    // Past the numbered answer: fall back to any heading in the conversation (earlier turns).
     const top = el.getBoundingClientRect().top + navHeight()
     const offsets = [...el.querySelectorAll<HTMLElement>('.turn h2')].map((h) => h.getBoundingClientRect().top - top)
     const target = direction === 1 ? offsets.find((o) => o > 8) : offsets.filter((o) => o < -8).at(-1)
