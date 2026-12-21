@@ -63,7 +63,7 @@ export class GeminiCliProvider implements LLMProvider {
       writeFileSync(systemFile, request.system)
       // `@file` pulls a file from the working folder into the prompt, images included.
       const { prompt } = flattenConversation(request.messages, run.dir, (name) => `@${name}`)
-      const env = cliEnv(process.env, ['GEMINI_API_KEY', 'GOOGLE_API_KEY'])
+      const env = cliEnv(process.env, ['GEMINI_API_KEY', 'GOOGLE_API_KEY'], binary)
       env.GEMINI_SYSTEM_MD = systemFile
       const cli = runJsonLinesCli(this.spawnFn, binary, buildGeminiArgs(prompt, this.config.model || this.info.defaultModel), {
         cwd: run.dir,

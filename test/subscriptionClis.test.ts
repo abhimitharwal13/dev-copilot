@@ -165,3 +165,26 @@ describe('flattenConversation', () => {
     )
   })
 })
+
+describe('finding the CLIs', () => {
+  it('looks in hand-unpacked Node folders like ~/.local/node-v22.12.0-darwin-x64/bin, newest first', async () => {
+    const { mkdirSync } = await import('node:fs')
+    const home = mkdtempSync(join(tmpdir(), 'home-'))
+    for (const v of ['node-v20.1.0-darwin-x64', 'node-v22.12.0-darwin-x64']) mkdirSync(join(home, '.local', v, 'bin'), { recursive: true })
+    const prev = process.env.HOME
+    process.env.HOME = home
+    try {
+      const { cliCandidatePaths, cliEnv } = await import('../src/main/providers/cliSupport')
+      const paths = cliCandidatePaths('codex')
+      const v22 = paths.indexOf(join(home, '.local', 'node-v22.12.0-darwin-x64', 'bin', 'codex'))
+      const v20 = paths.indexOf(join(home, '.local', 'node-v20.1.0-darwin-x64', 'bin', 'codex'))
+      expect(v22).toBeGreaterThan(-1)
+      expect(v22).toBeLessThan(v20)
+      const env = cliEnv({ PATH: '/usr/bin', OPENAI_API_KEY: 'k' }, ['OPENAI_API_KEY'], '/opt/x/bin/codex')
+      expect(env.OPENAI_API_KEY).toBeUndefined()
+      expect(env.PATH!.split(':')[0]).toBe('/opt/x/bin')
+    } finally {
+      process.env.HOME = prev
+    }
+  })
+})

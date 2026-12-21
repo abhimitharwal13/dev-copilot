@@ -85,7 +85,7 @@ export class CodexCliProvider implements LLMProvider {
         this.spawnFn,
         binary,
         buildCodexArgs(systemFile, this.config.model || this.info.defaultModel, images),
-        { cwd: run.dir, env: cliEnv(process.env, ['OPENAI_API_KEY', 'CODEX_API_KEY']), stdin: prompt, signal: request.signal }
+        { cwd: run.dir, env: cliEnv(process.env, ['OPENAI_API_KEY', 'CODEX_API_KEY'], binary), stdin: prompt, signal: request.signal }
       )
 
       // Codex reports each message's whole text so far; send only what is new.

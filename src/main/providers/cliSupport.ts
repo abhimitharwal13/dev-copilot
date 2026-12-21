@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { delimiter, join } from 'node:path'
+import { delimiter, dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { ChatMessage } from '../../shared/types'
 
@@ -11,10 +11,29 @@ import type { ChatMessage } from '../../shared/types'
  */
 
 /** Apps opened from Finder get a minimal PATH, so look where installers usually put CLIs. */
+/** `bin` folders of Node installs unpacked by hand (~/.local/node-v22…) or by nvm, newest first. */
+function nodeInstallDirs(home: string): string[] {
+  const list = (dir: string, match: (name: string) => boolean): string[] => {
+    try {
+      return readdirSync(dir)
+        .filter(match)
+        .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
+        .map((name) => join(dir, name, 'bin'))
+    } catch {
+      return []
+    }
+  }
+  return [
+    ...list(join(home, '.local'), (n) => n.startsWith('node-')),
+    ...list(join(home, '.nvm', 'versions', 'node'), () => true)
+  ]
+}
+
 function cliDirs(): string[] {
   const home = homedir()
   return [
     join(home, '.local', 'bin'),
+    ...nodeInstallDirs(home),
     '/opt/homebrew/bin',
     '/usr/local/bin',
     join(home, '.npm-global', 'bin'),
@@ -37,10 +56,11 @@ export function findCliBinary(
 }
 
 /** Environment for a CLI child: drop the given API key variables and widen PATH (npm CLIs need `node`). */
-export function cliEnv(base: NodeJS.ProcessEnv, dropKeys: string[]): NodeJS.ProcessEnv {
+export function cliEnv(base: NodeJS.ProcessEnv, dropKeys: string[], binary?: string): NodeJS.ProcessEnv {
   const env = { ...base }
   for (const key of dropKeys) delete env[key]
-  env.PATH = [...cliDirs(), env.PATH ?? ''].filter(Boolean).join(delimiter)
+  // The CLI's own folder first: npm CLIs are `#!/usr/bin/env node` scripts and `node` usually sits beside them.
+  env.PATH = [binary ? dirname(binary) : '', ...cliDirs(), env.PATH ?? ''].filter(Boolean).join(delimiter)
   return env
 }
 
