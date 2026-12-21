@@ -1,6 +1,8 @@
 import type { ProviderConfig, ProviderId, ProviderInfo } from '../../shared/types'
 import { ANTHROPIC_INFO, AnthropicProvider } from './anthropic'
 import { CLAUDE_CODE_INFO, ClaudeCodeProvider } from './claudeCode'
+import { CODEX_INFO, CodexCliProvider } from './codexCli'
+import { GEMINI_CLI_INFO, GeminiCliProvider } from './geminiCli'
 import type { LLMProvider } from './LLMProvider'
 import { OpenAICompatibleProvider } from './openaiCompatible'
 
@@ -9,9 +11,56 @@ const OPENAI_INFO: ProviderInfo = {
   label: 'OpenAI',
   requiresApiKey: true,
   supportsImages: true,
-  defaultModel: 'gpt-5',
-  suggestedModels: ['gpt-5', 'gpt-5-mini', 'gpt-4.1'],
+  defaultModel: 'gpt-6.2-sol',
+  suggestedModels: ['gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-6-luna', 'gpt-5.5'],
   defaultBaseUrl: 'https://api.openai.com/v1'
+}
+
+/** Google's OpenAI-compatible endpoint for the Gemini API (key from aistudio.google.com). */
+const GEMINI_INFO: ProviderInfo = {
+  id: 'gemini',
+  label: 'Gemini (API key)',
+  requiresApiKey: true,
+  supportsImages: true,
+  defaultModel: 'gemini-3.8-flash',
+  suggestedModels: ['gemini-3.8-flash', 'gemini-4-argon', 'gemini-3.1-pro-preview', 'gemini-3.5-flash-lite'],
+  defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai'
+}
+
+const XAI_INFO: ProviderInfo = {
+  id: 'xai',
+  label: 'Grok (xAI API key)',
+  requiresApiKey: true,
+  supportsImages: true,
+  defaultModel: 'grok-4.7',
+  suggestedModels: ['grok-4.7'],
+  defaultBaseUrl: 'https://api.x.ai/v1'
+}
+
+const DEEPSEEK_INFO: ProviderInfo = {
+  id: 'deepseek',
+  label: 'DeepSeek',
+  requiresApiKey: true,
+  // Text-only models: screenshots are replaced by a note (see OpenAICompatibleProvider).
+  supportsImages: false,
+  defaultModel: 'deepseek-v4-flash',
+  suggestedModels: ['deepseek-v4-flash', 'deepseek-v4-pro'],
+  defaultBaseUrl: 'https://api.deepseek.com/v1'
+}
+
+/**
+ * Any other server speaking the OpenAI Chat Completions protocol: Qwen
+ * (Alibaba Model Studio), Kimi (Moonshot), GLM (Z.ai), OpenRouter, LM Studio...
+ */
+const CUSTOM_INFO: ProviderInfo = {
+  id: 'custom',
+  label: 'Other OpenAI-compatible (Qwen, Kimi, GLM, OpenRouter…)',
+  requiresApiKey: false,
+  apiKeyOptional: true,
+  supportsImages: true,
+  defaultModel: '',
+  suggestedModels: ['qwen4-max', 'qwen3.7-plus', 'kimi-k3', 'kimi-k3.1-pro'],
+  defaultBaseUrl: ''
 }
 
 const GROQ_INFO: ProviderInfo = {
@@ -47,6 +96,8 @@ interface ProviderEntry {
  */
 const REGISTRY: Record<ProviderId, ProviderEntry> = {
   claudecode: { info: CLAUDE_CODE_INFO, create: (c) => new ClaudeCodeProvider(c) },
+  codex: { info: CODEX_INFO, create: (c) => new CodexCliProvider(c) },
+  geminicli: { info: GEMINI_CLI_INFO, create: (c) => new GeminiCliProvider(c) },
   anthropic: { info: ANTHROPIC_INFO, create: (c) => new AnthropicProvider(c) },
   openai: {
     info: OPENAI_INFO,
@@ -54,6 +105,33 @@ const REGISTRY: Record<ProviderId, ProviderEntry> = {
       new OpenAICompatibleProvider(OPENAI_INFO, c, {
         maxTokensField: 'max_completion_tokens',
         sendTemperature: false,
+        requestUsage: true
+      })
+  },
+  gemini: {
+    info: GEMINI_INFO,
+    create: (c) =>
+      new OpenAICompatibleProvider(GEMINI_INFO, c, {
+        maxTokensField: 'max_tokens',
+        sendTemperature: true,
+        requestUsage: false
+      })
+  },
+  xai: {
+    info: XAI_INFO,
+    create: (c) =>
+      new OpenAICompatibleProvider(XAI_INFO, c, {
+        maxTokensField: 'max_tokens',
+        sendTemperature: true,
+        requestUsage: true
+      })
+  },
+  deepseek: {
+    info: DEEPSEEK_INFO,
+    create: (c) =>
+      new OpenAICompatibleProvider(DEEPSEEK_INFO, c, {
+        maxTokensField: 'max_tokens',
+        sendTemperature: true,
         requestUsage: true
       })
   },
@@ -73,6 +151,16 @@ const REGISTRY: Record<ProviderId, ProviderEntry> = {
         maxTokensField: 'max_tokens',
         sendTemperature: true,
         requestUsage: true
+      })
+  },
+  // The safest common subset: no stream_options, plain max_tokens.
+  custom: {
+    info: CUSTOM_INFO,
+    create: (c) =>
+      new OpenAICompatibleProvider(CUSTOM_INFO, c, {
+        maxTokensField: 'max_tokens',
+        sendTemperature: true,
+        requestUsage: false
       })
   }
 }

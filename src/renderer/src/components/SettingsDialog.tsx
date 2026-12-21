@@ -112,15 +112,21 @@ export function SettingsDialog({ settings, providers, onSave, onClose }: Props) 
 
           <label>
             Model
-            <input list="model-suggestions" value={model} onChange={(e) => setModel(e.target.value)} />
+            <input
+              list="model-suggestions"
+              value={model}
+              placeholder={info?.cli ? `${info.cli.name} default` : undefined}
+              onChange={(e) => setModel(e.target.value)}
+            />
             <datalist id="model-suggestions">
               {info?.suggestedModels.map((m) => <option key={m} value={m} />)}
             </datalist>
           </label>
 
-          {info?.requiresApiKey && (
+          {(info?.requiresApiKey || info?.apiKeyOptional) && (
             <label>
-              API key {stored.hasApiKey && <span className="ok">(saved; leave empty to keep, type to replace)</span>}
+              API key{info.apiKeyOptional && ' (if the server needs one)'}{' '}
+              {stored.hasApiKey && <span className="ok">(saved; leave empty to keep, type to replace)</span>}
               <input
                 type="password"
                 value={apiKey}
@@ -130,23 +136,34 @@ export function SettingsDialog({ settings, providers, onSave, onClose }: Props) 
             </label>
           )}
 
-          {activeProvider === 'claudecode' ? (
+          {info?.cli ? (
             <>
               <p className="muted small">
-                Uses your Claude subscription through Claude Code, so no API key is needed. Install it once with{' '}
-                <code>curl -fsSL https://claude.ai/install.sh | bash</code>, then run <code>claude</code> in Terminal and
-                sign in.
+                Uses your own subscription through {info.cli.name}, so no API key is needed. {info.cli.setup}
               </p>
               <label>
-                Claude Code path (optional)
+                {info.cli.name} path (optional)
                 <input value={baseUrl} placeholder="Found automatically" onChange={(e) => setBaseUrl(e.target.value)} />
               </label>
             </>
           ) : (
-            <label>
-              Base URL
-              <input value={baseUrl} placeholder={info?.defaultBaseUrl} onChange={(e) => setBaseUrl(e.target.value)} />
-            </label>
+            <>
+              {activeProvider === 'custom' && (
+                <p className="muted small">
+                  Any server that speaks the OpenAI chat API. Examples: Kimi <code>https://api.moonshot.ai/v1</code>, Qwen{' '}
+                  <code>https://&lt;workspace&gt;.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1</code>, OpenRouter{' '}
+                  <code>https://openrouter.ai/api/v1</code>, LM Studio <code>http://localhost:1234/v1</code>.
+                </p>
+              )}
+              <label>
+                Base URL
+                <input
+                  value={baseUrl}
+                  placeholder={info?.defaultBaseUrl || 'https://…/v1'}
+                  onChange={(e) => setBaseUrl(e.target.value)}
+                />
+              </label>
+            </>
           )}
 
           <div className="row">

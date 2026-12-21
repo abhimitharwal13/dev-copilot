@@ -16,7 +16,18 @@ export const PROBLEM_TYPE_LABELS: Record<ProblemType, string> = {
 export const NEXT_SECTION_PROMPT = 'Next section.'
 
 /** `claudecode` answers through the local Claude Code CLI and the user's Claude subscription. */
-export type ProviderId = 'claudecode' | 'anthropic' | 'openai' | 'groq' | 'ollama'
+export type ProviderId =
+  | 'claudecode'
+  | 'codex'
+  | 'geminicli'
+  | 'anthropic'
+  | 'openai'
+  | 'gemini'
+  | 'xai'
+  | 'deepseek'
+  | 'groq'
+  | 'ollama'
+  | 'custom'
 
 /** One item in the context buffer. New input streams add a new `kind`. */
 export type ContextItem =
@@ -190,10 +201,14 @@ export interface ProviderInfo {
   id: ProviderId
   label: string
   requiresApiKey: boolean
+  /** Show the key field even though the provider works without one (local or self-hosted servers). */
+  apiKeyOptional?: boolean
   supportsImages: boolean
   defaultModel: string
   suggestedModels: string[]
   defaultBaseUrl: string
+  /** Set for providers that run the vendor's own CLI with the user's subscription login. */
+  cli?: { name: string; setup: string }
 }
 
 export interface ConnectionTestResult {

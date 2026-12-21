@@ -27,9 +27,15 @@ interface ChatCompletionChunk {
   error?: { message?: string }
 }
 
-export function toOpenAIMessages(system: string, messages: ChatMessage[]): OpenAIMessage[] {
+const IMAGE_DROPPED = '[A screenshot was attached here, but this model cannot read images.]'
+
+export function toOpenAIMessages(system: string, messages: ChatMessage[], images = true): OpenAIMessage[] {
   const out: OpenAIMessage[] = [{ role: 'system', content: system }]
   for (const m of messages) {
+    if (!images) {
+      out.push({ role: m.role, content: m.content.map((p) => (p.type === 'text' ? p.text : IMAGE_DROPPED)).join('\n\n') })
+      continue
+    }
     const hasImage = m.content.some((p) => p.type === 'image')
     if (!hasImage) {
       out.push({ role: m.role, content: m.content.map((p) => (p.type === 'text' ? p.text : '')).join('\n\n') })
@@ -48,8 +54,52 @@ export function toOpenAIMessages(system: string, messages: ChatMessage[]): OpenA
 }
 
 /**
+ * Open-weight reasoning models (DeepSeek R1, Qwen3, QwQ, GLM...) served by
+ * Ollama, LM Studio or vLLM often put their thinking inline as
+ * `<think>…</think>` before the answer. This drops that block, even when the
+ * tags are split across chunks, and passes everything else straight through.
+ */
+export class ThinkTagFilter {
+  private state: 'start' | 'thinking' | 'answer' = 'start'
+  private buffer = ''
+
+  push(text: string): string {
+    if (this.state === 'answer') return text
+    this.buffer += text
+    if (this.state === 'start') {
+      const trimmed = this.buffer.trimStart()
+      if (trimmed.length < '<think>'.length && '<think>'.startsWith(trimmed)) return ''
+      if (!trimmed.startsWith('<think>')) return this.release()
+      this.state = 'thinking'
+      this.buffer = trimmed.slice('<think>'.length)
+    }
+    const end = this.buffer.indexOf('</think>')
+    if (end === -1) {
+      // Keep only enough to spot a closing tag split across chunks.
+      this.buffer = this.buffer.slice(-('</think>'.length - 1))
+      return ''
+    }
+    this.buffer = this.buffer.slice(end + '</think>'.length).replace(/^\s+/, '')
+    return this.release()
+  }
+
+  /** Whatever is held back once the stream ends. */
+  flush(): string {
+    return this.state === 'start' ? this.release() : ''
+  }
+
+  private release(): string {
+    this.state = 'answer'
+    const out = this.buffer
+    this.buffer = ''
+    return out
+  }
+}
+
+/**
  * One implementation for every vendor speaking the OpenAI Chat Completions
- * protocol: OpenAI itself, Groq, and Ollama's `/v1` endpoint.
+ * protocol: OpenAI, Gemini, Grok, DeepSeek, Groq, Ollama's `/v1` endpoint and
+ * any other compatible server (Qwen, Kimi, GLM, OpenRouter, LM Studio...).
  */
 export class OpenAICompatibleProvider implements LLMProvider {
   constructor(
@@ -73,9 +123,11 @@ export class OpenAICompatibleProvider implements LLMProvider {
     if (this.info.requiresApiKey && !this.config.apiKey) {
       throw new ProviderError(`No ${this.info.label} API key configured.`, this.info.id)
     }
+    const setup = this.missingSetup()
+    if (setup) throw new ProviderError(setup, this.info.id)
     const body: Record<string, unknown> = {
       model: this.config.model || this.info.defaultModel,
-      messages: toOpenAIMessages(request.system, request.messages),
+      messages: toOpenAIMessages(request.system, request.messages, this.info.supportsImages),
       stream: true
     }
     if (request.maxTokens) body[this.options.maxTokensField] = request.maxTokens
@@ -95,11 +147,14 @@ export class OpenAICompatibleProvider implements LLMProvider {
     }
     if (!response.ok || !response.body) throw await this.httpError(response)
 
+    const thinking = new ThinkTagFilter()
     for await (const event of readSse(response.body)) {
       if (event.data === '[DONE]') break
       const chunk = JSON.parse(event.data) as ChatCompletionChunk
       if (chunk.error) throw new ProviderError(chunk.error.message ?? 'Stream error', this.info.id)
-      const text = chunk.choices?.[0]?.delta?.content
+      // Separate reasoning fields (`reasoning_content`, `reasoning`) are ignored; only `content` is the answer.
+      const raw = chunk.choices?.[0]?.delta?.content
+      const text = raw ? thinking.push(raw) : ''
       if (text) yield { type: 'text', text }
       if (chunk.usage) {
         yield {
@@ -108,6 +163,8 @@ export class OpenAICompatibleProvider implements LLMProvider {
         }
       }
     }
+    const rest = thinking.flush()
+    if (rest) yield { type: 'text', text: rest }
   }
 
   complete(request: CompletionRequest): Promise<string> {
@@ -116,11 +173,14 @@ export class OpenAICompatibleProvider implements LLMProvider {
 
   async testConnection(): Promise<ConnectionTestResult> {
     if (this.info.requiresApiKey && !this.config.apiKey) return { ok: false, message: 'Add an API key first.' }
+    const setup = this.missingSetup()
+    if (setup) return { ok: false, message: setup }
     try {
       const response = await this.fetchImpl(`${this.baseUrl}/models`, { headers: this.headers() })
       if (!response.ok) return { ok: false, message: (await this.httpError(response)).message }
       const json = (await response.json()) as { data?: { id: string }[] }
-      const ids = json.data?.map((m) => m.id) ?? []
+      // Gemini lists ids as `models/gemini-…`.
+      const ids = json.data?.map((m) => m.id.replace(/^models\//, '')) ?? []
       const model = this.config.model || this.info.defaultModel
       if (ids.length > 0 && !ids.includes(model)) {
         return { ok: false, message: `Connected, but model "${model}" is not available.` }
@@ -129,6 +189,13 @@ export class OpenAICompatibleProvider implements LLMProvider {
     } catch (error) {
       return { ok: false, message: this.networkError(error).message }
     }
+  }
+
+  /** The generic provider has no defaults to fall back on. */
+  private missingSetup(): string | null {
+    if (!this.baseUrl) return `Set the base URL for ${this.info.label} in Settings (for example https://api.moonshot.ai/v1).`
+    if (!(this.config.model || this.info.defaultModel)) return `Set a model name for ${this.info.label} in Settings.`
+    return null
   }
 
   private networkError(error: unknown): ProviderError {
