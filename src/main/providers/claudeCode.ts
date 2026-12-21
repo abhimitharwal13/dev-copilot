@@ -14,7 +14,11 @@ export const CLAUDE_CODE_INFO: ProviderInfo = {
   defaultModel: 'opus',
   suggestedModels: ['opus', 'sonnet', 'haiku'],
   // Repurposed: an optional path to the `claude` binary when it isn't in a usual place.
-  defaultBaseUrl: ''
+  defaultBaseUrl: '',
+  cli: {
+    name: 'Claude Code',
+    setup: 'Install once with: curl -fsSL https://claude.ai/install.sh | bash, then run claude in Terminal and sign in.'
+  }
 }
 
 const INSTALL_HINT =

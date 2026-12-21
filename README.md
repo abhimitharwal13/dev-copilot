@@ -26,7 +26,12 @@ npm run package    # installers via electron-builder (or dist:win / dist:linux /
 
 By default the app answers through **Claude (your subscription)**: it runs your local [Claude Code](https://claude.ai/code) CLI with your Claude account, so no API key is needed. Install it once with `curl -fsSL https://claude.ai/install.sh | bash`, run `claude` in Terminal and sign in. Usage counts against your Claude plan's limits. The app never sees your credentials.
 
-To use an API instead, open **Settings** (the provider pill, top right), pick a provider, paste an API key (or point Ollama at your local server) and press **Test connection**.
+Two more providers work the same way, with your own subscription and no key:
+
+- **ChatGPT (via Codex)**: `npm install -g @openai/codex`, then `codex login` with your ChatGPT account.
+- **Gemini (via Gemini CLI)**: `npm install -g @google/gemini-cli`, then run `gemini` and choose *Sign in with Google* (free tier available).
+
+To use an API instead, open **Settings** (the provider pill, top right), pick a provider, paste an API key and press **Test connection**. API providers: Anthropic, OpenAI, Gemini, Grok (xAI), DeepSeek, Groq, Ollama (local, no key), and **Other OpenAI-compatible** for anything else that speaks the OpenAI chat API, such as Qwen, Kimi, GLM, OpenRouter or LM Studio: set its base URL and model name. Inline `<think>…</think>` reasoning from open models is hidden from answers.
 
 ## What iteration 1 includes
 
@@ -36,8 +41,9 @@ To use an API instead, open **Settings** (the provider pill, top right), pick a 
 | Typed preload bridge (`window.devCopilot`) and IPC contract | `src/preload/index.ts`, `src/shared/ipc.ts` |
 | `LLMProvider` interface | `src/main/providers/LLMProvider.ts` |
 | Claude via the official Anthropic SDK | `src/main/providers/anthropic.ts` |
-| OpenAI, Groq and Ollama via one OpenAI-compatible client | `src/main/providers/openaiCompatible.ts` |
+| OpenAI, Gemini, Grok, DeepSeek, Groq, Ollama and any other OpenAI-compatible server via one client | `src/main/providers/openaiCompatible.ts` |
 | Claude through the local Claude Code CLI and your subscription (no key) | `src/main/providers/claudeCode.ts` |
+| ChatGPT through Codex, Gemini through Gemini CLI (no key) | `src/main/providers/codexCli.ts`, `geminiCli.ts` |
 | Provider registry (add a vendor here) | `src/main/providers/registry.ts` |
 | Problem-type detection: keyword heuristics, model fallback when unsure | `src/main/pipeline/detector.ts` |
 | DSA / LLD / System Design / Database Design output templates | `src/main/pipeline/templates/` |
@@ -117,7 +123,7 @@ To capture only part of the screen, `Ctrl/⌘ + Alt + S` freezes the screen and 
 | `F` | Select the full screen again (the default) |
 | `Enter` | Capture; `Esc` cancels |
 
-In the picker, dragging with the mouse also works. Either way, the screenshot joins the context buffer and the overlay comes forward with the prompt focused, so `Enter` solves it. Take several shots for a long statement (scroll, capture again); they are sent in order as one problem. A shot taken after an answer is attached to the next follow-up only. Images go to every provider; pick a vision model for OpenAI, Groq or Ollama.
+In the picker, dragging with the mouse also works. Either way, the screenshot joins the context buffer and the overlay comes forward with the prompt focused, so `Enter` solves it. Take several shots for a long statement (scroll, capture again); they are sent in order as one problem. A shot taken after an answer is attached to the next follow-up only. Images go to every provider; pick a vision model for OpenAI-compatible providers. DeepSeek is text-only, so screenshots are replaced by a note there.
 
 On macOS the first capture asks for **Screen Recording** permission. If it is off, the app opens System Settings > Privacy & Security > Screen & System Audio Recording; turn Dev Copilot on, then quit and reopen it. Because local builds are not signed with a developer certificate, macOS may ask again after you install a new build.
 
@@ -141,7 +147,7 @@ flowchart LR
     Pipeline --> Templates[DSA / LLD / HLD / DB templates]
     Pipeline --> Registry[Provider registry]
     Registry --> Claude[Anthropic]
-    Registry --> OAI[OpenAI-compatible: OpenAI, Groq, Ollama]
+    Registry --> OAI[OpenAI-compatible: OpenAI, Gemini, Grok, DeepSeek, Groq, Ollama, custom]
   end
 ```
 

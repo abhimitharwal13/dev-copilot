@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { collectStream } from '../src/main/providers/LLMProvider'
-import { OpenAICompatibleProvider, toOpenAIMessages } from '../src/main/providers/openaiCompatible'
+import { OpenAICompatibleProvider, ThinkTagFilter, toOpenAIMessages } from '../src/main/providers/openaiCompatible'
 import { createProvider, listProviders } from '../src/main/providers/registry'
 
 function sseResponse(lines: string[]): Response {
@@ -73,8 +73,61 @@ describe('toOpenAIMessages', () => {
   })
 })
 
+describe('text-only models', () => {
+  it('replace screenshots with a note instead of sending image parts', () => {
+    const out = toOpenAIMessages('sys', [{ role: 'user', content: [{ type: 'image', data: 'AAAA', mediaType: 'image/png' }, { type: 'text', text: 'c' }] }], false)
+    expect(out[1].content).toBe('[A screenshot was attached here, but this model cannot read images.]\n\nc')
+  })
+})
+
+describe('ThinkTagFilter', () => {
+  const run = (chunks: string[]): string => {
+    const f = new ThinkTagFilter()
+    return chunks.map((c) => f.push(c)).join('') + f.flush()
+  }
+
+  it('drops a leading think block split across chunks', () => {
+    expect(run(['  <thi', 'nk>let me', ' think</th', 'ink>\n\n## Approach', '\nUse a map.'])).toBe('## Approach\nUse a map.')
+  })
+
+  it('passes ordinary answers through untouched, including later <think> mentions', () => {
+    expect(run(['## Approach', ' the <think> tag'])).toBe('## Approach the <think> tag')
+    expect(run(['<', 'b>bold</b>'])).toBe('<b>bold</b>')
+    expect(run(['<th'])).toBe('<th')
+  })
+})
+
+describe('generic providers', () => {
+  const ask = { system: '', messages: [{ role: 'user' as const, content: [{ type: 'text' as const, text: 'hi' }] }] }
+
+  it('custom needs a base URL and model, but no key', async () => {
+    await expect(collectStream(createProvider('custom', { model: 'kimi-k3' }).stream(ask))).rejects.toThrow(/base URL/)
+    await expect(collectStream(createProvider('custom', { model: '', baseUrl: 'https://x/v1' }).stream(ask))).rejects.toThrow(/model name/)
+  })
+
+  it('Gemini goes to Google\'s OpenAI-compatible endpoint and accepts its models/ ids', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: [{ id: 'models/gemini-3.8-flash' }] })))
+    const gemini = listProviders().find((p) => p.id === 'gemini')!
+    const provider = new OpenAICompatibleProvider(gemini, { model: 'gemini-3.8-flash', apiKey: 'k' }, { maxTokensField: 'max_tokens', sendTemperature: true, requestUsage: false }, fetchMock)
+    expect(await provider.testConnection()).toMatchObject({ ok: true })
+    expect(fetchMock.mock.calls[0][0]).toBe('https://generativelanguage.googleapis.com/v1beta/openai/models')
+  })
+})
+
 describe('registry', () => {
-  it('exposes all four providers', () => {
-    expect(listProviders().map((p) => p.id)).toEqual(['claudecode', 'anthropic', 'openai', 'groq', 'ollama'])
+  it('lists subscription CLIs first, then API providers, then the generic one', () => {
+    expect(listProviders().map((p) => p.id)).toEqual([
+      'claudecode',
+      'codex',
+      'geminicli',
+      'anthropic',
+      'openai',
+      'gemini',
+      'xai',
+      'deepseek',
+      'groq',
+      'ollama',
+      'custom'
+    ])
   })
 })
